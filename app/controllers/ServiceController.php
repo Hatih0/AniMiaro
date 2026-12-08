@@ -17,10 +17,26 @@ class ServiceController
     // Liste des services
     public function index()
     {
-        $services = $this->serviceModel->getAllServices();
+        $pageSize = 4;
+        $totalServices = $this->serviceModel->countServices();
+        $totalPages = max(1, (int) ceil($totalServices / $pageSize));
+
+        $requestedPage = Flight::request()->query->page ?? 1;
+        $page = is_scalar($requestedPage)
+            ? filter_var($requestedPage, FILTER_VALIDATE_INT)
+            : false;
+        $page = $page === false ? 1 : (int) $page;
+        $page = min(max(1, $page), $totalPages);
+
+        $services = $this->serviceModel->getServicesPage(
+            $pageSize,
+            ($page - 1) * $pageSize
+        );
 
         Flight::render('services/index', [
-            'services' => $services
+            'services' => $services,
+            'currentPage' => $page,
+            'totalPages' => $totalPages
         ]);
     }
 
@@ -30,7 +46,7 @@ class ServiceController
         $service = $this->serviceModel->getServiceById($id);
 
         if (!$service) {
-            Flight::halt(404, 'Service introuvable');
+            Flight::render('errors/service-not-found');
             return;
         }
 
