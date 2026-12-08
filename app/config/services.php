@@ -74,21 +74,29 @@ if (Debugger::$showBar === true && php_sapi_name() !== 'cli') {
 	(new TracyExtensionLoader($app)); // Load FlightPHP Tracy extensions
 }
 
+
 /**********************************************
- *           Database Service Setup           *
+ *           Database Service Setup
  **********************************************/
-// Uncomment and configure the following for your database:
 
-// MySQL Example:
-// $dsn = 'mysql:host=' . $config['database']['host'] . ';dbname=' . $config['database']['dbname'] . ';charset=utf8mb4';
+// Connexion SQLite
+$dsn = 'sqlite:' . $config['database']['file_path'];
 
-// SQLite Example:
-$dsn = 'sqlite:' . $config['database']['file_path'] . ';charset=utf8mb4';
+// Choix du gestionnaire de requêtes
+$pdoClass = Debugger::$showBar === true
+    ? PdoQueryCapture::class
+    : PdoWrapper::class;
 
-// Register Flight::db() service
-// In development, use PdoQueryCapture to log queries; in production, use PdoWrapper for performance.
-$pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
-$app->register('db', $pdoClass, [ $dsn, $config['database']['user'] ?? null, $config['database']['password'] ?? null ]);
+// Enregistrement du service db
+$app->register('db', $pdoClass, [
+    $dsn,
+    null,
+    null
+]);
+
+// Activation des clés étrangères SQLite
+$app->db()->runQuery('PRAGMA foreign_keys = ON');
+
 
 /**********************************************
  *         Third-Party Integrations           *
