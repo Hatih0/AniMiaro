@@ -5,15 +5,15 @@
 
 ## Identité du binôme
 
-|Champ|Valeur|
-|-|-|
-|Membre 1 (usergit)|Hatih0|
-|ETU 1 (numéro étudiant du membre 1)|ETU004111|
-|Membre 2 (usergit)|6lovatiana|
-|ETU 2 (numéro étudiant du membre 2)|ETU004311|
-|Contexte choisi (gargote, papeterie, autre)|Clinique veterinaire|
-|Nom du projet|AniMiaro|
-|Adresse du dépôt Git|https://github.com/Hatih0/AniMiaro.git|
+| Champ                                       | Valeur                                 |
+| ------------------------------------------- | -------------------------------------- |
+| Membre 1 (usergit)                          | Hatih0                                 |
+| ETU 1 (numéro étudiant du membre 1)       | ETU004111                              |
+| Membre 2 (usergit)                          | 6lovatiana                             |
+| ETU 2 (numéro étudiant du membre 2)       | ETU004311                              |
+| Contexte choisi (gargote, papeterie, autre) | Clinique veterinaire                   |
+| Nom du projet                               | AniMiaro                               |
+| Adresse du dépôt Git                      | https://github.com/Hatih0/AniMiaro.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -21,17 +21,17 @@
 
 ## Vue d'ensemble
 
-|#|Étape|Statut|Date de fin|
-|-|-|-|-|
-|1|Organisation du binôme|Terminé|08/12/2026|
-|2|Environnement installé|Terminé|08/12/2026|
-|3|Premier « Hello » avec Flight|Terminé|08/12/2026|
-|4|Cahier des charges lu et note de recherche commencée|Terminé|08/12/2026|
-|5|Modèle de données et base SQLite|Terminé|08/12/2026|
-|6|Première entité de bout en bout (clients)|À faire|…|
-|7|Authentification et rôles|À faire|…|
-|8|Maquettes et retours visuels|À faire|…|
-|9|Jalon de fin de séance|À faire|…|
+| # | Étape                                                | Statut   | Date de fin |
+| - | ----------------------------------------------------- | -------- | ----------- |
+| 1 | Organisation du binôme                               | Terminé | 08/12/2026  |
+| 2 | Environnement installé                               | Terminé | 08/12/2026  |
+| 3 | Premier « Hello » avec Flight                       | Terminé | 08/12/2026  |
+| 4 | Cahier des charges lu et note de recherche commencée | Terminé | 08/12/2026  |
+| 5 | Modèle de données et base SQLite                    | Terminé | 08/12/2026  |
+| 6 | Première entité de bout en bout (clients)           | En cours | …          |
+| 7 | Authentification et rôles                            | À faire | …          |
+| 8 | Maquettes et retours visuels                          | À faire | …          |
+| 9 | Jalon de fin de séance                               | À faire | …          |
 
 \---
 
@@ -80,15 +80,15 @@ Dans le route.php on recoit l' URL (la requete) via la mehode GET ou POST et on 
 
 **Droits par rôle :**
 
-|Action|Visiteur|Utilisateur|Gestionnaire|Administrateur|
-|-|-|-|-|-|
-|Se connecter<br /><br />Voir un tableau de bord<br /><br />Ajouter un client<br /><br />Voir La liste des client/details<br /><br />modifier une commande<br /><br />Supprimer une commande/clients<br /><br />Consulter la liste des offre/service et details<br /><br />Modifier liste des offres / supprimer<br /><br />modifier le profil|Pas besoin<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent<br /><br />Peuvent pas<br /><br />peut pas|Se connecter<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />peuvent pas<br /><br />Peuvent<br /><br />Peuvent pas<br /><br />Peuvent|Se connecter<br /><br />Peuvent pas<br /><br />Peuvent<br /><br />Peuvent<br /><br />Peuvent<br /><br />peuvent pas<br /><br />Peuvent<br /><br />Peuvent pas<br /><br />Peuvent |Se connecter<br /><br />Peut<br /><br />Peut<br /><br />Peut<br /><br />Peut<br /><br />Peut<br /><br />peut<br /><br />peut<br /><br />peut|
+| Action                                                                                                                                                                                                                                                                                                                                        | Visiteur                                                                                                                                                                                    | Utilisateur                                                                                                                                                                                  | Gestionnaire                                                                                                                                                                       | Administrateur                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Se connecter<br /><br />Voir un tableau de bord<br /><br />Ajouter un client<br /><br />Voir La liste des client/details<br /><br />modifier une commande<br /><br />Supprimer une commande/clients<br /><br />Consulter la liste des offre/service et details<br /><br />Modifier liste des offres / supprimer<br /><br />modifier le profil | Pas besoin<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent<br /><br />Peuvent pas<br /><br />peut pas | Se connecter<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />Peuvent pas<br /><br />peuvent pas<br /><br />Peuvent<br /><br />Peuvent pas<br /><br />Peuvent | Se connecter<br /><br />Peuvent pas<br /><br />Peuvent<br /><br />Peuvent<br /><br />Peuvent<br /><br />peuvent pas<br /><br />Peuvent<br /><br />Peuvent pas<br /><br />Peuvent  | Se connecter<br /><br />Peut<br /><br />Peut<br /><br />Peut<br /><br />Peut<br /><br />Peut<br /><br />peut<br /><br />peut<br /><br />peut |
 
 **Pistes de recherche traitées :**
 
-|Piste|Réponse en 3 à 5 lignes|Source consultée|
-|-|-|-|
-|Ce que fait utilisateur connecter|les utilisateur peut demander un rendez vous et soliciter de devenir client|…|
+| Piste                             | Réponse en 3 à 5 lignes                                                   | Source consultée |
+| --------------------------------- | --------------------------------------------------------------------------- | ----------------- |
+| Ce que fait utilisateur connecter | les utilisateur peut demander un rendez vous et soliciter de devenir client | …                |
 
 \---
 
@@ -111,15 +111,15 @@ l enregistrement de la facture s est fais en 2 table la mere et la fille et le p
 
 ## Étape 6 : Première entité de bout en bout (clients)
 
-|Fonction|Fait|Date|Réalisé par (ETU 1, ETU 2 ou les deux)|
-|-|-|-|-|
-|Liste|\[ OK]|08/12/2026|ETU004111|
-|Pagination|\[ ]|…|…|
-|Détail|\[OK ]|08/12/2026|ETU004111|
-|Page 404 pour un identifiant inexistant|\[ ]|…|…|
-|Formulaire de création avec validation côté serveur|\[ ]|…|…|
-|Modification|\[ ]|…|…|
-|Suppression avec confirmation|\[ ]|…|…|
+| Fonction                                               | Fait   | Date       | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| ------------------------------------------------------ | ------ | ---------- | ---------------------------------------- |
+| Liste                                                  | \[ OK] | 08/12/2026 | ETU004111                                |
+| Pagination                                             | \[ ]   | …         | …                                       |
+| Détail                                                | \[OK]  | 08/12/2026 | ETU004111                                |
+| Page 404 pour un identifiant inexistant                | \[OK]  | 08/12/2026 | ETU004111                                |
+| Formulaire de création avec validation côté serveur | [ ]    | …         | …                                       |
+| Modification                                           | \[ ]   | …         | …                                       |
+| Suppression avec confirmation                          | \[ ]   | …         | …                                       |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
@@ -129,13 +129,13 @@ l enregistrement de la facture s est fais en 2 table la mere et la fille et le p
 
 ## Étape 7 : Authentification et rôles
 
-|Fonction|Fait|Date|Réalisé par (ETU 1, ETU 2 ou les deux)|
-|-|-|-|-|
-|Inscription|\[ ]|…|…|
-|Connexion avec mot de passe haché|\[ ]|…|…|
-|Déconnexion|\[ ]|…|…|
-|Protection des pages selon le rôle|\[ ]|…|…|
-|Contrôle des droits sur chaque route|\[ ]|…|…|
+| Fonction                              | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| ------------------------------------- | ---- | ---- | ---------------------------------------- |
+| Inscription                           | \[ ] | …   | …                                       |
+| Connexion avec mot de passe haché    | \[ ] | …   | …                                       |
+| Déconnexion                          | \[ ] | …   | …                                       |
+| Protection des pages selon le rôle   | \[ ] | …   | …                                       |
+| Contrôle des droits sur chaque route | \[ ] | …   | …                                       |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
@@ -169,18 +169,18 @@ l enregistrement de la facture s est fais en 2 table la mere et la fille et le p
 
 Une ligne par séance de travail.
 
-|Date|Durée|Réalisé|Reste à faire|Blocages|
-|-|-|-|-|-|
-|…|…|…|…|…|
+| Date | Durée | Réalisé | Reste à faire | Blocages |
+| ---- | ------ | --------- | -------------- | -------- |
+| …   | …     | …        | …             | …       |
 
 \---
 
 ## Répartition globale du travail
 
-|Membre|Principales contributions|
-|-|-|
-|Membre 1|…|
-|Membre 2|…|
+| Membre   | Principales contributions |
+| -------- | ------------------------- |
+| Membre 1 | …                        |
+| Membre 2 | …                        |
 
 \---
 
@@ -193,4 +193,3 @@ Une ligne par séance de travail.
 **Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
 
 **Points à reprendre avec l'enseignant :** …
-

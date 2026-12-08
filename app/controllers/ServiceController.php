@@ -30,7 +30,7 @@ class ServiceController
         $service = $this->serviceModel->getServiceById($id);
 
         if (!$service) {
-            Flight::halt(404, 'Service introuvable');
+            Flight::render('errors/service-not-found');
             return;
         }
 
