@@ -117,13 +117,13 @@ l enregistrement de la facture s est fais en 2 table la mere et la fille et le p
 | Pagination                                             | [OK]   | 08/12/2026 | ETU004111                                |
 | Détail                                                | \[OK]  | 08/12/2026 | ETU004111                                |
 | Page 404 pour un identifiant inexistant                | \[OK]  | 08/12/2026 | ETU004111                                |
-| Formulaire de création avec validation côté serveur | [ ]    | …         | …                                       |
-| Modification                                           | \[ ]   | …         | …                                       |
+| Formulaire de création avec validation côté serveur | [OK]   | 08/12/2026 | ETU004111                                |
+| Modification                                           | \[OK]  | 08/12/2026 | ETU004111                                |
 | Suppression avec confirmation                          | \[ ]   | …         | …                                       |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
-on a utiliser l architecture MVC (Model,View,Controller) qui est vraiment adapter a flight et les ereurs liées a des identifiants introuvable est traité 
+on a utiliser l architecture MVC (Model,View,Controller) qui est vraiment adapter a flight et les ereurs liées a des identifiants introuvable est traité
 
 \---
 

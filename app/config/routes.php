@@ -2,6 +2,7 @@
 <?php
 
 use app\controllers\AuthController;
+use app\controllers\AnimalController;
 use app\controllers\CategoryController;
 use app\controllers\ServiceController;
 use app\controllers\UserController;
@@ -43,5 +44,13 @@ $router->group('', function(Router $router) use ($app) {
     $userController = new UserController($app);
     $router->get('/inscription', [$userController, 'showRegistrationForm']);
     $router->post('/inscription', [$userController, 'register']);
+
+    // Espace client : gestion des animaux
+    $animalController = new AnimalController($app);
+    $router->get('/mes-animaux', [$animalController, 'index']);
+    $router->get('/mes-animaux/ajouter', [$animalController, 'create']);
+    $router->post('/mes-animaux/ajouter', [$animalController, 'store']);
+    $router->get('/mes-animaux/@id:[0-9]+/modifier', [$animalController, 'edit']);
+    $router->post('/mes-animaux/@id:[0-9]+/modifier', [$animalController, 'update']);
 
 }, [SecurityHeadersMiddleware::class]);

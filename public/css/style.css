@@ -877,3 +877,99 @@ textarea:focus {
     font-size: 1.1rem;
     margin-bottom: 20px;
 }
+
+/* ================================
+   Espace client - Animaux
+   ================================ */
+.animal-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 20px;
+}
+
+.animal-card {
+    padding: 24px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.animal-card h3 {
+    color: #333;
+    font-size: 1.3rem;
+}
+
+.animal-species {
+    margin: 4px 0 18px;
+    color: #667eea;
+    font-weight: 600;
+}
+
+.animal-details {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.animal-details div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 8px;
+}
+
+.animal-details dt {
+    color: #666;
+}
+
+.animal-details dd {
+    color: #333;
+    font-weight: 600;
+    text-align: right;
+}
+
+.animal-form-card {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 36px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.animal-form-header {
+    margin-bottom: 26px;
+}
+
+.animal-form-header h2 {
+    margin-bottom: 6px;
+    color: #333;
+}
+
+.animal-form-header p {
+    color: #666;
+}
+
+.animal-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.animal-form-actions .btn {
+    width: auto;
+    margin-top: 0;
+}
+
+@media (max-width: 600px) {
+    .animal-form-card {
+        padding: 26px 20px;
+    }
+
+    .animal-form-actions {
+        flex-direction: column;
+    }
+}

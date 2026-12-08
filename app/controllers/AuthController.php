@@ -6,16 +6,12 @@ use app\models\User;
 use flight\Engine;
 
 /**
- * AuthController - Gestion de l'authentification admin
+ * AuthController - Gestion de l'authentification
  */
 class AuthController
 {
     private Engine $app;
     private User $userModel;
-
-    // Valeurs par défaut pour le formulaire de login
-    private const DEFAULT_USERNAME = 'admin';
-    private const DEFAULT_PASSWORD = 'admin123';
 
     public function __construct(Engine $app)
     {
@@ -29,13 +25,11 @@ class AuthController
     public function showLoginForm(): void
     {
         $error = null;
-        $username = self::DEFAULT_USERNAME;
-        $password = self::DEFAULT_PASSWORD;
 
         $this->app->render('auth/login', [
             'error' => $error,
-            'default_username' => $username,
-            'default_password' => $password,
+            'default_username' => '',
+            'default_password' => '',
             'csp_nonce' => $this->app->get('csp_nonce')
         ]);
     }
@@ -62,10 +56,9 @@ class AuthController
         // Sanitize input
         $username = filter_var($username, FILTER_SANITIZE_SPECIAL_CHARS);
 
-        // Authentifier l'utilisateur admin
-        $user = $this->userModel->authenticateAdmin($username, $password);
+        $user = $this->userModel->authenticate($username, $password);
 
-        if ($user === null) {
+        if ($user === null || !in_array($user['type'], ['admin', 'client'], true)) {
             $this->app->render('auth/login', [
                 'error' => 'Identifiants invalides ou accès non autorisé.',
                 'default_username' => $username,
@@ -89,8 +82,7 @@ class AuthController
         $_SESSION['logged_in'] = true;
         $_SESSION['success_message'] = 'Connexion réussie ! Bienvenue ' . $user['username'] . '.';
 
-        // Rediriger vers le dashboard admin
-        $this->app->redirect('/admin/dashboard');
+        $this->app->redirect($user['type'] === 'admin' ? '/admin/dashboard' : '/mes-animaux');
     }
 
     /**

@@ -72,7 +72,7 @@ class UserController
             $_SESSION['logged_in'] = true;
             $_SESSION['success_message'] = 'Inscription réussie. Bienvenue ' . $user['username'] . ' !';
 
-            $this->app->redirect('/');
+            $this->app->redirect('/mes-animaux');
         } catch (\Throwable $exception) {
             $this->renderRegistrationForm(
                 'Impossible de créer le compte. Vérifiez les informations saisies et réessayez.',
