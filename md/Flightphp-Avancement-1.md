@@ -111,15 +111,15 @@ l enregistrement de la facture s est fais en 2 table la mere et la fille et le p
 
 ## Étape 6 : Première entité de bout en bout (clients)
 
-| Fonction                                               | Fait   | Date       | Réalisé par (ETU 1, ETU 2 ou les deux) |
-| ------------------------------------------------------ | ------ | ---------- | ---------------------------------------- |
-| Liste                                                  | \[ OK] | 08/12/2026 | ETU004111                                |
-| Pagination                                             | [OK]   | 08/12/2026 | ETU004111                                |
-| Détail                                                | \[OK]  | 08/12/2026 | ETU004111                                |
-| Page 404 pour un identifiant inexistant                | \[OK]  | 08/12/2026 | ETU004111                                |
-| Formulaire de création avec validation côté serveur | [OK]   | 08/12/2026 | ETU004111                                |
-| Modification                                           | \[OK]  | 08/12/2026 | ETU004111                                |
-| Suppression avec confirmation                          | \[ ]   | …         | …                                       |
+| Fonction                                               | Fait   | Date        | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| ------------------------------------------------------ | ------ | ----------- | ---------------------------------------- |
+| Liste                                                  | \[ OK] | 08/12/2026  | ETU004111                                |
+| Pagination                                             | [OK]   | 08/12/2026  | ETU004111                                |
+| Détail                                                | \[OK]  | 08/12/2026  | ETU004111                                |
+| Page 404 pour un identifiant inexistant                | \[OK]  | 08/12/2026  | ETU004111                                |
+| Formulaire de création avec validation côté serveur | [OK]   | 08/12/2026  | ETU004111                                |
+| Modification                                           | \[OK]  | 08/12/2026  | ETU004111                                |
+| Suppression avec confirmation                          | \[OK ] | 08/12/2026  | ETU004111                                |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
