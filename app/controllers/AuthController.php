@@ -45,8 +45,8 @@ class AuthController
      */
     public function login(): void
     {
-        $username = trim($this->app->request()->data->username ?? '');
-        $password = $this->app->request()->data->password ?? '';
+        $username = trim((string) ($this->app->request()->data->username ?? ''));
+        $password = (string) ($this->app->request()->data->password ?? '');
 
         // Validation des entrées
         if (empty($username) || empty($password)) {
