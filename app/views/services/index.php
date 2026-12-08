@@ -50,6 +50,37 @@
             color: #16866a;
             font-size: 20px;
         }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin: 0 auto 30px;
+        }
+
+        .pagination a,
+        .pagination span {
+            min-width: 40px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            text-align: center;
+            text-decoration: none;
+            color: #16866a;
+            background: white;
+        }
+
+        .pagination a:hover,
+        .pagination .current-page {
+            color: white;
+            background: #16866a;
+        }
+
+        .pagination .ellipsis {
+            min-width: auto;
+            padding: 8px 2px;
+            background: transparent;
+        }
     </style>
 </head>
 
@@ -87,6 +118,40 @@
         <?php endif; ?>
 
     </div>
+
+    <?php if ($totalPages > 1): ?>
+        <?php
+            $pageNumbers = array_unique(array_merge(
+                [1],
+                range(max(1, $currentPage - 2), min($totalPages, $currentPage + 2)),
+                [$totalPages]
+            ));
+            sort($pageNumbers);
+        ?>
+        <nav class="pagination" aria-label="Pagination des services">
+            <?php if ($currentPage > 1): ?>
+                <a href="/services?page=<?= $currentPage - 1 ?>" aria-label="Page précédente">Précédent</a>
+            <?php endif; ?>
+
+            <?php $previousPage = 0; ?>
+            <?php foreach ($pageNumbers as $pageNumber): ?>
+                <?php if ($previousPage > 0 && $pageNumber - $previousPage > 1): ?>
+                    <span class="ellipsis" aria-hidden="true">…</span>
+                <?php endif; ?>
+
+                <?php if ($pageNumber === $currentPage): ?>
+                    <span class="current-page" aria-current="page"><?= $pageNumber ?></span>
+                <?php else: ?>
+                    <a href="/services?page=<?= $pageNumber ?>"><?= $pageNumber ?></a>
+                <?php endif; ?>
+                <?php $previousPage = $pageNumber; ?>
+            <?php endforeach; ?>
+
+            <?php if ($currentPage < $totalPages): ?>
+                <a href="/services?page=<?= $currentPage + 1 ?>" aria-label="Page suivante">Suivant</a>
+            <?php endif; ?>
+        </nav>
+    <?php endif; ?>
 
 </body>
 </html>
