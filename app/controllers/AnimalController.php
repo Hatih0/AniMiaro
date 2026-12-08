@@ -118,6 +118,62 @@ class AnimalController
         $this->app->redirect('/mes-animaux');
     }
 
+    public function confirmDelete($id): void
+    {
+        $ownerId = $this->requireClient();
+        if ($ownerId === null) {
+            return;
+        }
+
+        $animalId = (int) $id;
+        $animal = $this->animalModel->findForOwner($animalId, $ownerId);
+        if ($animal === null) {
+            $_SESSION['error_message'] = 'Animal introuvable.';
+            $this->app->redirect('/mes-animaux');
+            return;
+        }
+
+        $this->app->render('animals/confirm-delete', [
+            'animal' => $animal,
+            'hasAppointments' => $this->animalModel->hasAppointments($animalId),
+            'username' => $_SESSION['username'] ?? 'Client',
+            'csrfToken' => $this->getCsrfToken(),
+        ]);
+    }
+
+    public function delete($id): void
+    {
+        $ownerId = $this->requireClient();
+        if ($ownerId === null) {
+            return;
+        }
+
+        $animalId = (int) $id;
+        $animal = $this->animalModel->findForOwner($animalId, $ownerId);
+        if ($animal === null) {
+            $_SESSION['error_message'] = 'Animal introuvable.';
+            $this->app->redirect('/mes-animaux');
+            return;
+        }
+
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['error_message'] = 'La confirmation a expiré. Veuillez réessayer.';
+            $this->app->redirect('/mes-animaux');
+            return;
+        }
+
+        if (!$this->animalModel->deleteForOwner($animalId, $ownerId)) {
+            $_SESSION['error_message'] = $this->animalModel->hasAppointments($animalId)
+                ? 'Cet animal a des rendez-vous associés et ne peut pas être supprimé afin de préserver son historique.'
+                : 'La suppression a échoué. Veuillez réessayer.';
+            $this->app->redirect('/mes-animaux');
+            return;
+        }
+
+        $_SESSION['success_message'] = 'L’animal a bien été supprimé.';
+        $this->app->redirect('/mes-animaux');
+    }
+
     private function requireClient(): ?int
     {
         if (session_status() === PHP_SESSION_NONE) {

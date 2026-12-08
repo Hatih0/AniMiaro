@@ -952,6 +952,11 @@ textarea:focus {
     color: #666;
 }
 
+.animal-delete-warning {
+    margin-bottom: 24px;
+    color: #444;
+}
+
 .animal-form-actions {
     display: flex;
     flex-wrap: wrap;

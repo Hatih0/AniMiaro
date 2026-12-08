@@ -70,6 +70,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                     </div>
                                 </dl>
                                 <a class="btn btn-secondary btn-small" href="/mes-animaux/<?= (int) $animal['id'] ?>/modifier">Modifier les informations</a>
+                                <a class="btn btn-danger btn-small" href="/mes-animaux/<?= (int) $animal['id'] ?>/supprimer">Supprimer</a>
                             </article>
                         <?php endforeach; ?>
                     </div>

@@ -65,4 +65,24 @@ class AnimalModel
             ]
         );
     }
+
+    public function hasAppointments(int $animalId): bool
+    {
+        $statement = $this->db->runQuery(
+            'SELECT 1 FROM appointment WHERE animal_id = ? LIMIT 1',
+            [$animalId]
+        );
+
+        return (bool) $statement->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function deleteForOwner(int $animalId, int $ownerId): bool
+    {
+        $statement = $this->db->runQuery(
+            'DELETE FROM animal_client WHERE id = ? AND owner_id = ? AND NOT EXISTS (SELECT 1 FROM appointment WHERE appointment.animal_id = animal_client.id)',
+            [$animalId, $ownerId]
+        );
+
+        return $statement->rowCount() > 0;
+    }
 }

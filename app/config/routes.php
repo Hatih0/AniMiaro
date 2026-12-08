@@ -52,5 +52,7 @@ $router->group('', function(Router $router) use ($app) {
     $router->post('/mes-animaux/ajouter', [$animalController, 'store']);
     $router->get('/mes-animaux/@id:[0-9]+/modifier', [$animalController, 'edit']);
     $router->post('/mes-animaux/@id:[0-9]+/modifier', [$animalController, 'update']);
+    $router->get('/mes-animaux/@id:[0-9]+/supprimer', [$animalController, 'confirmDelete']);
+    $router->post('/mes-animaux/@id:[0-9]+/supprimer', [$animalController, 'delete']);
 
 }, [SecurityHeadersMiddleware::class]);
