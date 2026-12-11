@@ -6,6 +6,7 @@ use app\controllers\AdminController;
 use app\controllers\AnimalController;
 use app\controllers\AppointmentController;
 use app\controllers\InvoiceController;
+use app\controllers\OrderController;
 use app\controllers\ProductController;
 use app\controllers\ServiceController;
 use app\controllers\UserController;
@@ -31,6 +32,13 @@ $router->group('', function(Router $router) use ($app) {
     $productController = new ProductController();
     $router->get('/produits/@id:[0-9]+', [$productController, 'detail']);
 
+    $orderController = new OrderController($app);
+    $router->post('/panier/ajouter', [$orderController, 'addProduct']);
+    $router->post('/panier/ligne/modifier', [$orderController, 'updateDraftLine']);
+    $router->post('/commande/valider', [$orderController, 'validateDraft']);
+    $router->get('/mes-commandes', [$orderController, 'clientIndex']);
+    $router->get('/mes-commandes/@id:[0-9]+', [$orderController, 'clientDetail']);
+
     // Authentification
     $authController = new AuthController($app);
 
@@ -51,6 +59,9 @@ $router->group('', function(Router $router) use ($app) {
     $router->get('/admin/secretaires', [$adminController, 'secretaries']);
     $router->get('/admin/stagiaires', [$adminController, 'trainees']);
     $router->get('/admin/rendez-vous', [$adminController, 'appointments']);
+    $router->get('/admin/commandes', [$adminController, 'orders']);
+    $router->get('/admin/commandes/@id:[0-9]+', [$adminController, 'orderDetail']);
+    $router->post('/admin/commandes/@id:[0-9]+/statut', [$adminController, 'updateOrderStatus']);
     $router->get('/admin/services', [$adminController, 'services']);
     $router->get('/admin/services/ajouter', [$adminController, 'createService']);
     $router->post('/admin/services/ajouter', [$adminController, 'storeService']);

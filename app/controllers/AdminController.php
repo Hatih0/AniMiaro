@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\AdminModel;
 use app\models\InvoiceModel;
+use app\models\OrderModel;
 use app\models\ProductModel;
 use app\models\ServiceModel;
 use flight\Engine;
@@ -13,6 +14,7 @@ class AdminController
     private Engine $app;
     private AdminModel $adminModel;
     private InvoiceModel $invoiceModel;
+    private OrderModel $orderModel;
     private ProductModel $productModel;
     private ServiceModel $serviceModel;
 
@@ -21,6 +23,7 @@ class AdminController
         $this->app = $app;
         $this->adminModel = new AdminModel($app->db());
         $this->invoiceModel = new InvoiceModel($app->db());
+        $this->orderModel = new OrderModel($app->db());
         $this->productModel = new ProductModel();
         $this->serviceModel = new ServiceModel();
     }
@@ -41,6 +44,7 @@ class AdminController
                 'appointments' => $this->adminModel->countAppointments(),
                 'services' => $this->adminModel->countServices(),
                 'products' => $this->productModel->countProductsForAdmin(),
+                'orders' => $this->orderModel->countOrdersForAdmin(),
             ],
             'financials' => $this->invoiceModel->getFinancialSummary(),
             'successMessage' => $this->takeFlash('success_message'),
@@ -77,6 +81,82 @@ class AdminController
             'username' => $_SESSION['username'] ?? 'Admin',
             'appointments' => $this->adminModel->getAllAppointments(),
         ]);
+    }
+
+    public function orders(): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $this->app->render('admin/orders', [
+            'username' => $_SESSION['username'] ?? 'Admin',
+            'orders' => $this->orderModel->getOrdersForAdmin(),
+            'successMessage' => $this->takeFlash('success_message'),
+            'errorMessage' => $this->takeFlash('error_message'),
+        ]);
+    }
+
+    public function orderDetail($id): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $orderId = filter_var($id, FILTER_VALIDATE_INT);
+        $order = $orderId === false || $orderId < 1
+            ? null
+            : $this->orderModel->getOrderForAdmin((int) $orderId);
+        if ($order === null) {
+            $_SESSION['error_message'] = 'Commande introuvable.';
+            $this->app->redirect('/admin/commandes');
+            return;
+        }
+
+        $this->app->render('admin/order-detail', [
+            'username' => $_SESSION['username'] ?? 'Admin',
+            'order' => $order,
+            'csrfToken' => $this->getCsrfToken(),
+            'successMessage' => $this->takeFlash('success_message'),
+            'errorMessage' => $this->takeFlash('error_message'),
+        ]);
+    }
+
+    public function updateOrderStatus($id): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $orderId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($orderId === false || $orderId < 1) {
+            $_SESSION['error_message'] = 'Commande introuvable.';
+            $this->app->redirect('/admin/commandes');
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['error_message'] = 'Votre session a expiré. Veuillez réessayer.';
+            $this->app->redirect('/admin/commandes/' . (int) $orderId);
+            return;
+        }
+
+        $status = $this->inputString($this->app->request()->data->status ?? '');
+        $result = $this->orderModel->changeStatusByAdmin((int) $orderId, $status);
+        if ($result === 'updated') {
+            $_SESSION['success_message'] = 'Le statut de la commande a été mis à jour.';
+        } elseif ($result === 'has_payments') {
+            $_SESSION['error_message'] = 'Cette commande ne peut pas être annulée car un paiement a déjà été enregistré sur sa facture.';
+        } elseif ($result === 'not_found') {
+            $_SESSION['error_message'] = 'Commande introuvable.';
+        } elseif ($result === 'invalid_transition') {
+            $_SESSION['error_message'] = 'Ce changement de statut n’est pas autorisé.';
+        } elseif ($result === 'unchanged') {
+            $_SESSION['error_message'] = 'La commande possède déjà ce statut.';
+        } else {
+            $_SESSION['error_message'] = 'Le statut demandé est invalide.';
+        }
+
+        $this->app->redirect('/admin/commandes/' . (int) $orderId);
     }
 
     public function services(): void
@@ -278,7 +358,7 @@ class AdminController
             return;
         }
         if ($this->productModel->hasReferences($productId)) {
-            $_SESSION['error_message'] = 'Ce produit est utilisé dans des factures et ne peut pas être supprimé afin de préserver l’historique.';
+            $_SESSION['error_message'] = 'Ce produit est utilisé dans une commande ou une facture et ne peut pas être supprimé afin de préserver l’historique.';
             $this->app->redirect('/admin/produits');
             return;
         }

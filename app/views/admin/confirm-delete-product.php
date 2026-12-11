@@ -19,7 +19,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                 </header>
                 <?php if ($hasReferences): ?>
                     <div class="alert alert-error" role="alert">
-                        Le produit « <?= $escape($product['name']) ?> » figure dans une ou plusieurs factures. Il ne peut pas être supprimé afin de préserver l’historique.
+                        Le produit « <?= $escape($product['name']) ?> » figure dans une commande ou une facture. Il ne peut pas être supprimé afin de préserver l’historique.
                     </div>
                     <a class="btn btn-secondary" href="/admin/produits">Retour aux produits</a>
                 <?php else: ?>

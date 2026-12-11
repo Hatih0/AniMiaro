@@ -3,15 +3,18 @@
 namespace app\controllers;
 
 use app\models\ProductModel;
+use app\models\OrderModel;
 use Flight;
 
 class ProductController
 {
     private $productModel;
+    private $orderModel;
 
     public function __construct()
     {
         $this->productModel = new ProductModel();
+        $this->orderModel = new OrderModel(Flight::app()->db());
     }
 
     public function detail($id): void
@@ -46,11 +49,20 @@ class ProductController
         );
         $returnPage = min($returnPage, $maxReturnPage);
 
+        $currentUser = $this->getCurrentUser();
+        $cartOrder = $currentUser !== null && $currentUser['type'] === 'client'
+            ? $this->orderModel->getDraftForClient((int) $_SESSION['user_id'])
+            : null;
+
         Flight::render('products/detail', [
             'product' => $product,
-            'currentUser' => $this->getCurrentUser(),
+            'currentUser' => $currentUser,
             'returnCategoryId' => $returnCategoryId,
             'returnPage' => $returnPage,
+            'cartOrder' => $cartOrder,
+            'csrfToken' => $this->getCsrfToken(),
+            'cartSuccessMessage' => $this->takeFlash('cart_success_message'),
+            'cartErrorMessage' => $this->takeFlash('cart_error_message'),
         ]);
     }
 
@@ -68,5 +80,22 @@ class ProductController
             'username' => $_SESSION['username'] ?? 'Utilisateur',
             'type' => $_SESSION['user_type'] ?? '',
         ];
+    }
+
+    private function getCsrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['csrf_token'];
+    }
+
+    private function takeFlash(string $key): ?string
+    {
+        $message = $_SESSION[$key] ?? null;
+        unset($_SESSION[$key]);
+
+        return is_string($message) ? $message : null;
     }
 }

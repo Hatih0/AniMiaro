@@ -9,6 +9,7 @@ $sections = [
     ['label' => 'Rendez-vous', 'count' => $counts['appointments'], 'url' => '/admin/rendez-vous'],
     ['label' => 'Services', 'count' => $counts['services'], 'url' => '/admin/services'],
     ['label' => 'Produits', 'count' => $counts['products'], 'url' => '/admin/produits'],
+    ['label' => 'Commandes', 'count' => $counts['orders'], 'url' => '/admin/commandes'],
 ];
 ?>
 <!DOCTYPE html>

@@ -220,6 +220,11 @@ class InvoiceController
             $this->app->redirect('/secretaire/factures');
             return;
         }
+        if ($invoice['payment_status'] === 'annulee') {
+            $_SESSION['error_message'] = 'Cette facture est annulée et ne peut pas recevoir de paiement.';
+            $this->app->redirect('/secretaire/factures/' . $invoiceId . '/paiement');
+            return;
+        }
         if (!$this->hasValidCsrfToken()) {
             $_SESSION['error_message'] = 'Votre session a expiré. Veuillez réessayer.';
             $this->app->redirect('/secretaire/factures/' . $invoiceId . '/paiement');

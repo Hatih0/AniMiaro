@@ -474,6 +474,28 @@ button.btn-primary:hover {
     color: #666;
 }
 
+.badge-cancelled {
+    background: #fbefec;
+    color: #934e3d;
+}
+
+.order-status-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0 8px;
+}
+
+.order-status-form select {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #d5d9de;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+}
+
 /* ================================
    Forms Admin
    ================================ */

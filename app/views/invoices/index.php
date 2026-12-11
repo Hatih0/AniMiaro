@@ -5,6 +5,7 @@ $statusLabels = [
     'payee' => 'Payée',
     'partielle' => 'Partiellement payée',
     'impayee' => 'Non payée',
+    'annulee' => 'Annulée',
 ];
 ?>
 <!DOCTYPE html>
@@ -113,13 +114,15 @@ $statusLabels = [
                                         <td><?= $formatAmount($invoice['paid_amount']) ?></td>
                                         <td><?= $formatAmount($invoice['remaining_amount']) ?></td>
                                         <td>
-                                            <span class="badge <?= $invoice['payment_status'] === 'payee' ? 'badge-success' : 'badge-secondary' ?>">
+                                            <span class="badge <?= $invoice['payment_status'] === 'payee' ? 'badge-success' : ($invoice['payment_status'] === 'annulee' ? 'badge-cancelled' : 'badge-secondary') ?>">
                                                 <?= $escape($statusLabels[$invoice['payment_status']] ?? 'Statut inconnu') ?>
                                             </span>
                                         </td>
                                         <?php if (!$isAdmin): ?>
                                             <td>
-                                                <?php if ((float) $invoice['remaining_amount'] > 0): ?>
+                                                <?php if ($invoice['payment_status'] === 'annulee'): ?>
+                                                    <span>Annulée</span>
+                                                <?php elseif ((float) $invoice['remaining_amount'] > 0): ?>
                                                     <a class="btn btn-secondary btn-small" href="/secretaire/factures/<?= (int) $invoice['id'] ?>/paiement">Enregistrer un paiement</a>
                                                 <?php else: ?>
                                                     <span>Réglée</span>

@@ -317,8 +317,10 @@ class InvoiceModel
             $parameters[] = $filters['client_id'];
         }
         if (($filters['payment_status'] ?? 'all') === 'paid') {
+            $conditions[] = "i.status <> 'annulee'";
             $conditions[] = '(i.total_amount <= 0 OR COALESCE(pay.paid_amount, 0) >= i.total_amount)';
         } elseif (($filters['payment_status'] ?? 'all') === 'unpaid') {
+            $conditions[] = "i.status <> 'annulee'";
             $conditions[] = 'COALESCE(pay.paid_amount, 0) < i.total_amount';
         }
 
@@ -326,8 +328,11 @@ class InvoiceModel
         $sql = "SELECT i.id, i.reference, i.invoice_date, i.total_amount, i.client_id, i.client_partielle_id,
                     COALESCE(NULLIF(TRIM(COALESCE(c.prenom, '') || ' ' || COALESCE(c.nom, '')), ''), c.username, cp.full_name) AS client_name,
                     COALESCE(pay.paid_amount, 0) AS paid_amount,
-                    MAX(i.total_amount - COALESCE(pay.paid_amount, 0), 0) AS remaining_amount,
+                    CASE WHEN i.status = 'annulee' THEN 0
+                        ELSE MAX(i.total_amount - COALESCE(pay.paid_amount, 0), 0)
+                    END AS remaining_amount,
                     CASE
+                        WHEN i.status = 'annulee' THEN 'annulee'
                         WHEN i.total_amount <= 0 OR COALESCE(pay.paid_amount, 0) >= i.total_amount THEN 'payee'
                         WHEN COALESCE(pay.paid_amount, 0) > 0 THEN 'partielle'
                         ELSE 'impayee'
@@ -367,8 +372,11 @@ class InvoiceModel
             "SELECT i.id, i.reference, i.invoice_date, i.total_amount, i.client_id, i.client_partielle_id,
                     COALESCE(NULLIF(TRIM(COALESCE(c.prenom, '') || ' ' || COALESCE(c.nom, '')), ''), c.username, cp.full_name) AS client_name,
                     COALESCE(pay.paid_amount, 0) AS paid_amount,
-                    MAX(i.total_amount - COALESCE(pay.paid_amount, 0), 0) AS remaining_amount,
+                    CASE WHEN i.status = 'annulee' THEN 0
+                        ELSE MAX(i.total_amount - COALESCE(pay.paid_amount, 0), 0)
+                    END AS remaining_amount,
                     CASE
+                        WHEN i.status = 'annulee' THEN 'annulee'
                         WHEN i.total_amount <= 0 OR COALESCE(pay.paid_amount, 0) >= i.total_amount THEN 'payee'
                         WHEN COALESCE(pay.paid_amount, 0) > 0 THEN 'partielle'
                         ELSE 'impayee'
@@ -418,10 +426,14 @@ class InvoiceModel
         $this->db->beginTransaction();
         try {
             $invoice = $this->db->runQuery(
-                'SELECT i.total_amount, COALESCE(SUM(p.amount), 0) AS paid_amount FROM invoice i LEFT JOIN payment_mere p ON p.invoice_id = i.id WHERE i.id = ? GROUP BY i.id',
+                'SELECT i.total_amount, i.status, COALESCE(SUM(p.amount), 0) AS paid_amount
+                 FROM invoice i
+                 LEFT JOIN payment_mere p ON p.invoice_id = i.id
+                 WHERE i.id = ?
+                 GROUP BY i.id',
                 [$invoiceId]
             )->fetch(PDO::FETCH_ASSOC);
-            if (!$invoice) {
+            if (!$invoice || $invoice['status'] === 'annulee') {
                 $this->db->rollBack();
                 return false;
             }
@@ -463,7 +475,8 @@ class InvoiceModel
                 SELECT invoice_id, SUM(amount) AS paid_amount
                 FROM payment_mere
                 GROUP BY invoice_id
-             ) pay ON pay.invoice_id = i.id'
+             ) pay ON pay.invoice_id = i.id
+             WHERE i.status <> \'annulee\''
         )->fetch(PDO::FETCH_ASSOC);
     }
 }

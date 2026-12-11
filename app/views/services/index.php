@@ -175,6 +175,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
 
                             return '/produits/' . $productId . '?' . http_build_query($query);
                         };
+                        $cartReturnUrl = $productPageUrl($currentProductPage);
                     ?>
                     <?php if (!empty($productCategories)): ?>
                         <nav class="storefront-product-categories" aria-label="Filtrer les produits par catégorie">
@@ -210,27 +211,41 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                         ? '/images/products/' . rawurlencode(basename((string) $product['image_path']))
                                         : null;
                                 ?>
-                                <a class="storefront-product-card" href="<?= $escape($productDetailUrl((int) $product['id'])) ?>">
-                                    <div class="storefront-product-visual">
-                                        <?php if ($productImage !== null): ?>
-                                            <img src="<?= $escape($productImage) ?>" alt="<?= $escape($product['name']) ?>" loading="lazy">
-                                        <?php else: ?>
-                                            <span class="storefront-product-placeholder" aria-hidden="true">
-                                                <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m4.5 8.75 7.5 4.5 7.5-4.5M12 13.25V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                                            </span>
-                                        <?php endif; ?>
-                                        <span class="storefront-product-label"><?= $escape($product['category_name']) ?></span>
-                                    </div>
-                                    <div class="storefront-product-content">
-                                        <span class="storefront-service-tag">Pour leur bien-être</span>
-                                        <h4><?= $escape($product['name']) ?></h4>
-                                        <p><?= $escape($product['description'] ?: 'Un produit sélectionné pour le confort et la santé de votre compagnon.') ?></p>
-                                        <div class="storefront-service-footer">
-                                            <span class="storefront-service-price"><?= number_format((float) $product['price'], 0, ',', ' ') ?> <small>Ar</small></span>
-                                            <span class="storefront-product-link">Voir le détail <b aria-hidden="true">→</b></span>
+                                <article class="storefront-product-card">
+                                    <a class="storefront-product-card-link" href="<?= $escape($productDetailUrl((int) $product['id'])) ?>">
+                                        <div class="storefront-product-visual">
+                                            <?php if ($productImage !== null): ?>
+                                                <img src="<?= $escape($productImage) ?>" alt="<?= $escape($product['name']) ?>" loading="lazy">
+                                            <?php else: ?>
+                                                <span class="storefront-product-placeholder" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m4.5 8.75 7.5 4.5 7.5-4.5M12 13.25V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                                                </span>
+                                            <?php endif; ?>
+                                            <span class="storefront-product-label"><?= $escape($product['category_name']) ?></span>
                                         </div>
-                                    </div>
-                                </a>
+                                        <div class="storefront-product-content">
+                                            <span class="storefront-service-tag">Pour leur bien-être</span>
+                                            <h4><?= $escape($product['name']) ?></h4>
+                                            <p><?= $escape($product['description'] ?: 'Un produit sélectionné pour le confort et la santé de votre compagnon.') ?></p>
+                                            <div class="storefront-service-footer">
+                                                <span class="storefront-service-price"><?= number_format((float) $product['price'], 0, ',', ' ') ?> <small>Ar</small></span>
+                                                <span class="storefront-product-link">Voir le détail <b aria-hidden="true">→</b></span>
+                                            </div>
+                                        </div>
+                                    </a>
+                                    <?php if (!empty($currentUser) && ($currentUser['type'] ?? '') === 'client'): ?>
+                                        <form method="POST" action="/panier/ajouter" class="storefront-add-form">
+                                            <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+                                            <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
+                                            <input type="hidden" name="return_to" value="<?= $escape($cartReturnUrl) ?>">
+                                            <label for="product-quantity-<?= (int) $product['id'] ?>">Quantité</label>
+                                            <input id="product-quantity-<?= (int) $product['id'] ?>" type="number" name="quantity" min="1" max="1000" value="1" required>
+                                            <button type="submit">Ajouter au panier</button>
+                                        </form>
+                                    <?php else: ?>
+                                        <a class="storefront-add-login" href="/login">Connectez-vous pour commander</a>
+                                    <?php endif; ?>
+                                </article>
                             <?php endforeach; ?>
                         </div>
                     <?php else: ?>
@@ -292,5 +307,6 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
     </main>
 
     <?php include __DIR__ . '/../partials/site-footer.php'; ?>
+    <?php include __DIR__ . '/../partials/storefront-cart.php'; ?>
 </body>
 </html>

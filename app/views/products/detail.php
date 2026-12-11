@@ -8,6 +8,7 @@ if ($returnCategoryId !== null) {
     $returnQuery['product_category'] = (int) $returnCategoryId;
 }
 $returnUrl = '/?' . http_build_query($returnQuery) . '#shop';
+$cartReturnUrl = $returnUrl;
 $imagePath = !empty($product['image_path'])
     ? '/images/products/' . rawurlencode(basename((string) $product['image_path']))
     : null;
@@ -19,6 +20,7 @@ $imagePath = !empty($product['image_path'])
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $escape($product['name']) ?> — AniMiaro</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/services-storefront.css">
 </head>
 <body class="service-detail-page">
     <?php include __DIR__ . '/../partials/site-header.php'; ?>
@@ -61,9 +63,22 @@ $imagePath = !empty($product['image_path'])
                 </div>
                 <a href="<?= $escape($returnUrl) ?>" class="service-detail-back">← Retour aux produits</a>
             </div>
+            <?php if (!empty($currentUser) && ($currentUser['type'] ?? '') === 'client'): ?>
+                <form method="POST" action="/panier/ajouter" class="storefront-detail-add-form">
+                    <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+                    <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
+                    <input type="hidden" name="return_to" value="<?= $escape($cartReturnUrl) ?>">
+                    <label for="product-quantity">Quantité</label>
+                    <input id="product-quantity" type="number" name="quantity" min="1" max="1000" value="1" required>
+                    <button type="submit">Ajouter au panier</button>
+                </form>
+            <?php else: ?>
+                <a class="storefront-add-login" href="/login">Connectez-vous pour commander</a>
+            <?php endif; ?>
         </article>
     </main>
 
     <?php include __DIR__ . '/../partials/site-footer.php'; ?>
+    <?php include __DIR__ . '/../partials/storefront-cart.php'; ?>
 </body>
 </html>

@@ -18,6 +18,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
     <a href="/admin/secretaires">Secrétaires</a>
     <a href="/admin/stagiaires">Stagiaires</a>
     <a href="/admin/rendez-vous">Rendez-vous</a>
+    <a href="/admin/commandes">Commandes</a>
     <a href="/admin/factures">Factures</a>
     <a href="/admin/services">Services</a>
     <a href="/admin/produits">Produits</a>

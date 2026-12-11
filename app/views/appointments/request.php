@@ -17,6 +17,7 @@ $selected = static fn (string $field, $id): string => (string) ($values[$field] 
                 <h1>AniMiaro</h1>
                 <nav class="header-nav" aria-label="Navigation client">
                     <span class="user-info">Bonjour, <?= $escape($username) ?></span>
+                    <a class="btn btn-secondary btn-small" href="/?store_category=products#shop">Produits</a>
                     <a class="btn btn-secondary btn-small" href="/mes-rendez-vous">Mes rendez-vous</a>
                     <a class="btn btn-secondary btn-small" href="/mes-animaux">Mes animaux</a>
                     <a class="btn btn-secondary btn-small" href="/logout">Déconnexion</a>

@@ -84,8 +84,11 @@ class ProductModel
     public function hasReferences(int $productId): bool
     {
         $statement = Flight::db()->runQuery(
-            'SELECT 1 FROM invoice_detail WHERE product_id = ? LIMIT 1',
-            [$productId]
+            'SELECT 1
+             WHERE EXISTS (SELECT 1 FROM invoice_detail WHERE product_id = ?)
+                OR EXISTS (SELECT 1 FROM "OrderLine" WHERE product_id = ?)
+             LIMIT 1',
+            [$productId, $productId]
         );
 
         return (bool) $statement->fetch(PDO::FETCH_ASSOC);
@@ -96,7 +99,8 @@ class ProductModel
         $statement = Flight::db()->runQuery(
             'DELETE FROM product
              WHERE id = ?
-               AND NOT EXISTS (SELECT 1 FROM invoice_detail WHERE product_id = product.id)',
+               AND NOT EXISTS (SELECT 1 FROM invoice_detail WHERE product_id = product.id)
+               AND NOT EXISTS (SELECT 1 FROM "OrderLine" WHERE product_id = product.id)',
             [$productId]
         );
 

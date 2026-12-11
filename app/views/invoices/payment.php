@@ -59,7 +59,9 @@ $paymentLabels = [
                     </div>
                 </section>
 
-                <?php if ((float) $invoice['remaining_amount'] > 0): ?>
+                <?php if ($invoice['payment_status'] === 'annulee'): ?>
+                    <div class="alert alert-error" role="alert">Cette facture est annulée et ne peut pas recevoir de paiement.</div>
+                <?php elseif ((float) $invoice['remaining_amount'] > 0): ?>
                     <section class="animal-form-card invoice-payment-card" aria-labelledby="payment-title">
                         <header class="animal-form-header"><h3 id="payment-title">Enregistrer un paiement aujourd’hui</h3></header>
                         <form method="POST" action="/secretaire/factures/<?= (int) $invoice['id'] ?>/paiement" class="register-form">

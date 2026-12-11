@@ -4,17 +4,20 @@ namespace app\controllers;
 
 use app\models\ServiceModel;
 use app\models\ProductModel;
+use app\models\OrderModel;
 use Flight;
 
 class ServiceController
 {
     private $serviceModel;
     private $productModel;
+    private $orderModel;
 
     public function __construct()
     {
         $this->serviceModel = new ServiceModel();
         $this->productModel = new ProductModel();
+        $this->orderModel = new OrderModel(Flight::app()->db());
     }
 
     // Liste des services
@@ -62,6 +65,11 @@ class ServiceController
             $productCategoryId
         );
 
+        $currentUser = $this->getCurrentUser();
+        $cartOrder = $currentUser !== null && $currentUser['type'] === 'client'
+            ? $this->orderModel->getDraftForClient((int) $_SESSION['user_id'])
+            : null;
+
         Flight::render('services/index', [
             'services' => $services,
             'products' => $products,
@@ -73,7 +81,11 @@ class ServiceController
             'totalServices' => $totalServices,
             'currentPage' => $page,
             'totalPages' => $totalPages,
-            'currentUser' => $this->getCurrentUser(),
+            'currentUser' => $currentUser,
+            'cartOrder' => $cartOrder,
+            'csrfToken' => $this->getCsrfToken(),
+            'cartSuccessMessage' => $this->takeFlash('cart_success_message'),
+            'cartErrorMessage' => $this->takeFlash('cart_error_message'),
             'csp_nonce' => Flight::app()->get('csp_nonce'),
         ]);
     }
@@ -108,5 +120,22 @@ class ServiceController
             'username' => $_SESSION['username'] ?? 'Utilisateur',
             'type' => $_SESSION['user_type'] ?? '',
         ];
+    }
+
+    private function getCsrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['csrf_token'];
+    }
+
+    private function takeFlash(string $key): ?string
+    {
+        $message = $_SESSION[$key] ?? null;
+        unset($_SESSION[$key]);
+
+        return is_string($message) ? $message : null;
     }
 }
