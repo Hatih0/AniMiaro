@@ -1,0 +1,40 @@
+<?php
+$escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirmer la suppression — AniMiaro</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <?php include __DIR__ . '/../partials/admin-header.php'; ?>
+        <main class="dashboard-main">
+            <section class="animal-form-card" aria-labelledby="delete-service-title">
+                <header class="animal-form-header">
+                    <h2 id="delete-service-title">Supprimer un service</h2>
+                </header>
+                <?php if ($hasReferences): ?>
+                    <div class="alert alert-error" role="alert">
+                        Le service « <?= $escape($service['name']) ?> » est utilisé dans des rendez-vous ou des factures. Il ne peut pas être supprimé afin de préserver l’historique.
+                    </div>
+                    <a class="btn btn-secondary" href="/admin/services">Retour aux services</a>
+                <?php else: ?>
+                    <p class="animal-delete-warning">
+                        Voulez-vous vraiment supprimer le service <strong><?= $escape($service['name']) ?></strong> ?
+                        Cette action est définitive.
+                    </p>
+                    <form method="POST" action="/admin/services/<?= (int) $service['id'] ?>/supprimer" class="animal-form-actions">
+                        <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+                        <button type="submit" class="btn btn-danger">Confirmer la suppression</button>
+                        <a class="btn btn-secondary" href="/admin/services">Annuler</a>
+                    </form>
+                <?php endif; ?>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

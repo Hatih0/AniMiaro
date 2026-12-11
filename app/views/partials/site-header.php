@@ -21,6 +21,8 @@ $roleLabels = [
                     <a class="site-button site-button-secondary" href="/mes-rendez-vous">Mes rendez-vous</a>
                 <?php elseif ($currentUser['type'] === 'veterinaire'): ?>
                     <a class="site-button" href="/veterinaire/rendez-vous">Demandes de rendez-vous</a>
+                <?php elseif ($currentUser['type'] === 'admin'): ?>
+                    <a class="site-button" href="/admin">Administration</a>
                 <?php endif; ?>
                 <a class="site-button site-button-secondary" href="/logout">Déconnexion</a>
             <?php else: ?>

@@ -1,0 +1,46 @@
+<?php
+$escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$sections = [
+    ['label' => 'Clients', 'count' => $counts['clients'], 'url' => '/admin/clients'],
+    ['label' => 'Vétérinaires', 'count' => $counts['veterinarians'], 'url' => '/admin/veterinaires'],
+    ['label' => 'Secrétaires', 'count' => $counts['secretaries'], 'url' => '/admin/secretaires'],
+    ['label' => 'Stagiaires', 'count' => $counts['trainees'], 'url' => '/admin/stagiaires'],
+    ['label' => 'Rendez-vous', 'count' => $counts['appointments'], 'url' => '/admin/rendez-vous'],
+    ['label' => 'Services', 'count' => $counts['services'], 'url' => '/admin/services'],
+];
+?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration — AniMiaro</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <?php include __DIR__ . '/../partials/admin-header.php'; ?>
+        <main class="dashboard-main">
+            <div class="dashboard-content">
+                <h2>Tableau de bord</h2>
+                <?php if (!empty($successMessage)): ?>
+                    <div class="alert alert-success" role="status"><?= $escape($successMessage) ?></div>
+                <?php endif; ?>
+                <div class="admin-summary-grid">
+                    <?php foreach ($sections as $section): ?>
+                        <a class="admin-summary-card" href="<?= $escape($section['url']) ?>">
+                            <span><?= $escape($section['label']) ?></span>
+                            <strong><?= (int) $section['count'] ?></strong>
+                            <span>Consulter →</span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+                <section class="admin-welcome">
+                    <h3>Gestion de la clinique</h3>
+                    <p>Consultez les comptes et les rendez-vous, et gérez les services affichés sur la vitrine.</p>
+                </section>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

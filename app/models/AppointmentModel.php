@@ -36,7 +36,7 @@ class AppointmentModel
     public function getServices(): array
     {
         $statement = $this->db->runQuery(
-            'SELECT id, name, description, price FROM service ORDER BY name'
+            'SELECT id, name, description, price FROM service WHERE is_published = 1 ORDER BY name'
         );
 
         return $statement->fetchAll(PDO::FETCH_ASSOC);
@@ -55,7 +55,7 @@ class AppointmentModel
     public function serviceExists(int $serviceId): bool
     {
         $statement = $this->db->runQuery(
-            'SELECT 1 FROM service WHERE id = ?',
+            'SELECT 1 FROM service WHERE id = ? AND is_published = 1',
             [$serviceId]
         );
 

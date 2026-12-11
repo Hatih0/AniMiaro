@@ -119,3 +119,13 @@ That's it! Go build something flipping sweet!
 Les clients connectés peuvent créer une demande depuis leur espace, en choisissant un animal de leur compte, un vétérinaire, un service et une date future. La demande apparaît dans `/veterinaire/rendez-vous` uniquement pour le vétérinaire choisi ; son acceptation passe son statut à `planifie`.
 
 Après mise à jour d'une base existante, exécuter une fois `php app/scripts/migrate_appointments.php` pour ajouter le vétérinaire assigné aux rendez-vous. Le script peut être relancé sans risque.
+
+## Espace d'administration
+
+Un administrateur connecté accède à `/admin` pour consulter les listes de clients, vétérinaires, secrétaires, rendez-vous et services. La gestion des services permet de les ajouter, modifier et publier/dépublier ; seuls les services publiés sont montrés sur la vitrine et proposés lors d'une demande de rendez-vous.
+
+Pour une base existante, exécuter `php app/scripts/migrate_services_publication.php` afin d'ajouter l'état de publication des services. Les services existants sont publiés par défaut.
+
+Les photos et le rôle stagiaire utilisent aussi des migrations idempotentes pour les bases existantes : `php app/scripts/migrate_service_images.php` et `php app/scripts/migrate_trainee_role.php`. Les images JPEG, PNG et WebP (5 Mo maximum) sont stockées dans `public/images/services`. Le format est vérifié à partir du contenu réel de l'image.
+
+La suppression d'un service est bloquée s'il figure dans un rendez-vous ou une facture ; celle d'un vétérinaire est bloquée s'il a des rendez-vous assignés. Les deux opérations passent par une page de confirmation.

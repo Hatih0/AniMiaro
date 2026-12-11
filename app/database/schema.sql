@@ -28,7 +28,9 @@ CREATE TABLE service (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     description TEXT,
-    price NUMERIC NOT NULL
+    price NUMERIC NOT NULL,
+    is_published INTEGER NOT NULL DEFAULT 1 CHECK (is_published IN (0, 1)),
+    image_path TEXT
 );
 
 -- 4. Table des animaux

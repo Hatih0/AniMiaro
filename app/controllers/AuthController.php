@@ -124,39 +124,6 @@ class AuthController
         $this->app->redirect('/');
     }
 
-    /**
-     * Dashboard admin (page protégée)
-     */
-    public function dashboard(): void
-    {
-        $this->requireAuth();
-
-        // Récupérer le message de succès et le supprimer de la session
-        $successMessage = $_SESSION['success_message'] ?? null;
-        unset($_SESSION['success_message']);
-
-        $this->app->render('admin/dashboard', [
-            'username' => $_SESSION['username'] ?? 'Admin',
-            'success_message' => $successMessage,
-            'csp_nonce' => $this->app->get('csp_nonce')
-        ]);
-    }
-
-    /**
-     * Vérifier si l'utilisateur est connecté
-     */
-    private function requireAuth(): void
-    {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-        if (empty($_SESSION['logged_in']) || $_SESSION['user_type'] !== 'admin') {
-            $this->app->redirect('/login');
-            exit;
-        }
-    }
-
     private function redirectAuthenticatedUser(): bool
     {
         if (session_status() === PHP_SESSION_NONE) {
@@ -179,6 +146,9 @@ class AuthController
         }
         if ($role === 'veterinaire') {
             return '/veterinaire/rendez-vous';
+        }
+        if ($role === 'admin') {
+            return '/admin';
         }
 
         return '/';

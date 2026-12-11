@@ -108,6 +108,9 @@
                 <a class="card"
                    href="/services/<?= (int) $service['id'] ?>">
 
+                    <?php if (!empty($service['image_path'])): ?>
+                        <img class="service-image" src="/images/services/<?= rawurlencode(basename($service['image_path'])) ?>" alt="<?= htmlspecialchars($service['name'], ENT_QUOTES, 'UTF-8') ?>">
+                    <?php endif; ?>
                     <h2><?= htmlspecialchars($service['name'], ENT_QUOTES, 'UTF-8') ?></h2>
                     <p><?= htmlspecialchars($service['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
                     <p class="price">

@@ -51,6 +51,9 @@
 
     <div class="container">
 
+        <?php if (!empty($service['image_path'])): ?>
+            <img class="service-detail-image" src="/images/services/<?= rawurlencode(basename($service['image_path'])) ?>" alt="<?= htmlspecialchars($service['name'], ENT_QUOTES, 'UTF-8') ?>">
+        <?php endif; ?>
         <h1><?= htmlspecialchars($service['name']) ?></h1>
 
         <h3>Description</h3>

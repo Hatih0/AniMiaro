@@ -2,6 +2,7 @@
 <?php
 
 use app\controllers\AuthController;
+use app\controllers\AdminController;
 use app\controllers\AnimalController;
 use app\controllers\AppointmentController;
 use app\controllers\ServiceController;
@@ -36,6 +37,26 @@ $router->group('', function(Router $router) use ($app) {
     $userController = new UserController($app);
     $router->get('/inscription', [$userController, 'showRegistrationForm']);
     $router->post('/inscription', [$userController, 'register']);
+
+    // Espace d'administration
+    $adminController = new AdminController($app);
+    $router->get('/admin', [$adminController, 'dashboard']);
+    $router->get('/admin/clients', [$adminController, 'clients']);
+    $router->get('/admin/veterinaires', [$adminController, 'veterinarians']);
+    $router->get('/admin/secretaires', [$adminController, 'secretaries']);
+    $router->get('/admin/stagiaires', [$adminController, 'trainees']);
+    $router->get('/admin/rendez-vous', [$adminController, 'appointments']);
+    $router->get('/admin/services', [$adminController, 'services']);
+    $router->get('/admin/services/ajouter', [$adminController, 'createService']);
+    $router->post('/admin/services/ajouter', [$adminController, 'storeService']);
+    $router->get('/admin/services/@id:[0-9]+/modifier', [$adminController, 'editService']);
+    $router->post('/admin/services/@id:[0-9]+/modifier', [$adminController, 'updateService']);
+    $router->get('/admin/services/@id:[0-9]+/supprimer', [$adminController, 'confirmServiceDeletion']);
+    $router->post('/admin/services/@id:[0-9]+/supprimer', [$adminController, 'deleteService']);
+    $router->get('/admin/veterinaires/@id:[0-9]+/supprimer', [$adminController, 'confirmVeterinarianDeletion']);
+    $router->post('/admin/veterinaires/@id:[0-9]+/supprimer', [$adminController, 'deleteVeterinarian']);
+    $router->get('/admin/stagiaires/@id:[0-9]+/supprimer', [$adminController, 'confirmTraineeDeletion']);
+    $router->post('/admin/stagiaires/@id:[0-9]+/supprimer', [$adminController, 'deleteTrainee']);
 
     // Espace client : gestion des animaux
     $animalController = new AnimalController($app);
