@@ -36,7 +36,8 @@ class ServiceController
         Flight::render('services/index', [
             'services' => $services,
             'currentPage' => $page,
-            'totalPages' => $totalPages
+            'totalPages' => $totalPages,
+            'currentUser' => $this->getCurrentUser(),
         ]);
     }
 
@@ -51,7 +52,24 @@ class ServiceController
         }
 
         Flight::render('services/detail', [
-            'service' => $service
+            'service' => $service,
+            'currentUser' => $this->getCurrentUser(),
         ]);
+    }
+
+    private function getCurrentUser(): ?array
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        if (empty($_SESSION['logged_in']) || empty($_SESSION['user_id'])) {
+            return null;
+        }
+
+        return [
+            'username' => $_SESSION['username'] ?? 'Utilisateur',
+            'type' => $_SESSION['user_type'] ?? '',
+        ];
     }
 }

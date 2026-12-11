@@ -3,7 +3,7 @@
 
 use app\controllers\AuthController;
 use app\controllers\AnimalController;
-use app\controllers\CategoryController;
+use app\controllers\AppointmentController;
 use app\controllers\ServiceController;
 use app\controllers\UserController;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -17,18 +17,10 @@ use flight\net\Router;
 
 $router->group('', function(Router $router) use ($app) {
 
-    // Accueil
-    $router->get('/', function () {
-        Flight::redirect('/hello/hello');
-    });
-
-    $router->get('/hello/hello', function () use ($app) {
-        $app->render('hello/hello');
-    });
-
     // Services
     $serviceController = new ServiceController();
 
+    $router->get('/', [$serviceController, 'index']);
     $router->get('/services', [$serviceController, 'index']);
 
     $router->get('/services/@id:[0-9]+', [$serviceController, 'detail']);
@@ -54,5 +46,13 @@ $router->group('', function(Router $router) use ($app) {
     $router->post('/mes-animaux/@id:[0-9]+/modifier', [$animalController, 'update']);
     $router->get('/mes-animaux/@id:[0-9]+/supprimer', [$animalController, 'confirmDelete']);
     $router->post('/mes-animaux/@id:[0-9]+/supprimer', [$animalController, 'delete']);
+
+    // Rendez-vous : espace client et demandes assignées au vétérinaire
+    $appointmentController = new AppointmentController($app);
+    $router->get('/mes-rendez-vous', [$appointmentController, 'clientIndex']);
+    $router->get('/rendez-vous/demander', [$appointmentController, 'requestForm']);
+    $router->post('/rendez-vous/demander', [$appointmentController, 'storeRequest']);
+    $router->get('/veterinaire/rendez-vous', [$appointmentController, 'veterinarianIndex']);
+    $router->post('/veterinaire/rendez-vous/@id:[0-9]+/accepter', [$appointmentController, 'accept']);
 
 }, [SecurityHeadersMiddleware::class]);

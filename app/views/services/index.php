@@ -5,18 +5,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nos services - AniMiaro</title>
+    <link rel="stylesheet" href="/css/style.css">
 
     <style>
         body {
             font-family: Arial, sans-serif;
             background: #f5f7fa;
             margin: 0;
-            padding: 30px;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
         h1 {
             text-align: center;
             color: #263238;
+        }
+
+        .site-main {
+            flex: 1;
+            width: 100%;
+            padding: 30px;
         }
 
         .services {
@@ -86,72 +96,70 @@
 
 <body>
 
-    <h1>Nos services vétérinaires</h1>
+    <?php include __DIR__ . '/../partials/site-header.php'; ?>
 
-    <div class="services">
+    <main class="site-main">
+        <h1>Nos services vétérinaires</h1>
 
-        <?php foreach ($services as $service): ?>
+        <div class="services">
 
-            <a class="card"
-               href="/services/<?= (int) $service['id'] ?>">
+            <?php foreach ($services as $service): ?>
 
-                <h2>
-                    <?= htmlspecialchars($service['name']) ?>
-                </h2>
+                <a class="card"
+                   href="/services/<?= (int) $service['id'] ?>">
 
-                <p>
-                    <?= htmlspecialchars($service['description'] ?? '') ?>
-                </p>
+                    <h2><?= htmlspecialchars($service['name'], ENT_QUOTES, 'UTF-8') ?></h2>
+                    <p><?= htmlspecialchars($service['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
+                    <p class="price">
+                        <?= number_format((float) $service['price'], 0, ',', ' ') ?> Ar
+                    </p>
+                    <strong>Voir les détails →</strong>
 
-                <p class="price">
-                    <?= number_format((float) $service['price'], 0, ',', ' ') ?> Ar
-                </p>
+                </a>
 
-                <strong>Voir les détails →</strong>
-
-            </a>
-
-        <?php endforeach; ?>
-
-        <?php if (empty($services)): ?>
-            <p>Aucun service disponible.</p>
-        <?php endif; ?>
-
-    </div>
-
-    <?php if ($totalPages > 1): ?>
-        <?php
-            $pageNumbers = array_unique(array_merge(
-                [1],
-                range(max(1, $currentPage - 2), min($totalPages, $currentPage + 2)),
-                [$totalPages]
-            ));
-            sort($pageNumbers);
-        ?>
-        <nav class="pagination" aria-label="Pagination des services">
-            <?php if ($currentPage > 1): ?>
-                <a href="/services?page=<?= $currentPage - 1 ?>" aria-label="Page précédente">Précédent</a>
-            <?php endif; ?>
-
-            <?php $previousPage = 0; ?>
-            <?php foreach ($pageNumbers as $pageNumber): ?>
-                <?php if ($previousPage > 0 && $pageNumber - $previousPage > 1): ?>
-                    <span class="ellipsis" aria-hidden="true">…</span>
-                <?php endif; ?>
-
-                <?php if ($pageNumber === $currentPage): ?>
-                    <span class="current-page" aria-current="page"><?= $pageNumber ?></span>
-                <?php else: ?>
-                    <a href="/services?page=<?= $pageNumber ?>"><?= $pageNumber ?></a>
-                <?php endif; ?>
-                <?php $previousPage = $pageNumber; ?>
             <?php endforeach; ?>
 
-            <?php if ($currentPage < $totalPages): ?>
-                <a href="/services?page=<?= $currentPage + 1 ?>" aria-label="Page suivante">Suivant</a>
+            <?php if (empty($services)): ?>
+                <p>Aucun service disponible.</p>
             <?php endif; ?>
-        </nav>
-    <?php endif; ?>
 
+        </div>
+
+        <?php if ($totalPages > 1): ?>
+            <?php
+                $pageNumbers = array_unique(array_merge(
+                    [1],
+                    range(max(1, $currentPage - 2), min($totalPages, $currentPage + 2)),
+                    [$totalPages]
+                ));
+                sort($pageNumbers);
+            ?>
+            <nav class="pagination" aria-label="Pagination des services">
+                <?php if ($currentPage > 1): ?>
+                    <a href="/?page=<?= $currentPage - 1 ?>" aria-label="Page précédente">Précédent</a>
+                <?php endif; ?>
+
+                <?php $previousPage = 0; ?>
+                <?php foreach ($pageNumbers as $pageNumber): ?>
+                    <?php if ($previousPage > 0 && $pageNumber - $previousPage > 1): ?>
+                        <span class="ellipsis" aria-hidden="true">…</span>
+                    <?php endif; ?>
+
+                    <?php if ($pageNumber === $currentPage): ?>
+                        <span class="current-page" aria-current="page"><?= $pageNumber ?></span>
+                    <?php else: ?>
+                        <a href="/?page=<?= $pageNumber ?>"><?= $pageNumber ?></a>
+                    <?php endif; ?>
+                    <?php $previousPage = $pageNumber; ?>
+                <?php endforeach; ?>
+
+                <?php if ($currentPage < $totalPages): ?>
+                    <a href="/?page=<?= $currentPage + 1 ?>" aria-label="Page suivante">Suivant</a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    </main>
+
+    <?php include __DIR__ . '/../partials/site-footer.php'; ?>
 </body>
 </html>

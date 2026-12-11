@@ -181,8 +181,13 @@ class AnimalController
         }
 
         $userId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
-        if (empty($_SESSION['logged_in']) || ($_SESSION['user_type'] ?? null) !== 'client' || $userId === false || $userId < 1) {
+        if (empty($_SESSION['logged_in']) || $userId === false || $userId < 1) {
             $this->app->redirect('/login');
+            return null;
+        }
+
+        if (($_SESSION['user_type'] ?? null) !== 'client') {
+            $this->app->redirect('/');
             return null;
         }
 

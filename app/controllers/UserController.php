@@ -18,11 +18,19 @@ class UserController
 
     public function showRegistrationForm(): void
     {
+        if ($this->redirectAuthenticatedUser()) {
+            return;
+        }
+
         $this->renderRegistrationForm(null, []);
     }
 
     public function register(): void
     {
+        if ($this->redirectAuthenticatedUser()) {
+            return;
+        }
+
         $request = $this->app->request()->data;
         $values = [
             'username' => trim((string) ($request->username ?? '')),
@@ -88,5 +96,21 @@ class UserController
             'values' => $values,
             'csp_nonce' => $this->app->get('csp_nonce'),
         ]);
+    }
+
+    private function redirectAuthenticatedUser(): bool
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        if (empty($_SESSION['logged_in'])) {
+            return false;
+        }
+
+        $destination = ($_SESSION['user_type'] ?? null) === 'client' ? '/mes-animaux' : '/';
+        $this->app->redirect($destination);
+
+        return true;
     }
 }

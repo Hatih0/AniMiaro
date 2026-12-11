@@ -1,0 +1,32 @@
+<?php
+$escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$roleLabels = [
+    'admin' => 'Administrateur',
+    'veterinaire' => 'Vétérinaire',
+    'secretaire' => 'Secrétaire',
+    'client' => 'Client',
+];
+?>
+<header class="site-header">
+    <div class="site-header-content">
+        <a class="site-brand" href="/">AniMiaro</a>
+        <nav class="site-nav" aria-label="Navigation principale">
+            <?php if (!empty($currentUser)): ?>
+                <span class="site-welcome">
+                    Bonjour, <?= $escape($currentUser['username']) ?>
+                    <span class="site-role"><?= $escape($roleLabels[$currentUser['type']] ?? 'Utilisateur') ?></span>
+                </span>
+                <?php if ($currentUser['type'] === 'client'): ?>
+                    <a class="site-button" href="/mes-animaux">Mon espace</a>
+                    <a class="site-button site-button-secondary" href="/mes-rendez-vous">Mes rendez-vous</a>
+                <?php elseif ($currentUser['type'] === 'veterinaire'): ?>
+                    <a class="site-button" href="/veterinaire/rendez-vous">Demandes de rendez-vous</a>
+                <?php endif; ?>
+                <a class="site-button site-button-secondary" href="/logout">Déconnexion</a>
+            <?php else: ?>
+                <a class="site-button site-button-secondary" href="/login">Se connecter</a>
+                <a class="site-button" href="/inscription">Créer un compte</a>
+            <?php endif; ?>
+        </nav>
+    </div>
+</header>

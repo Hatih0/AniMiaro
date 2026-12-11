@@ -14,7 +14,7 @@ $value = static fn (string $key): string => htmlspecialchars((string) ($values[$
         <section class="register-card" aria-labelledby="register-title">
             <header class="register-header">
                 <a class="register-brand" href="/">AniMiaro</a>
-                <p>La santé de vos compagnons, en toute simplicité.</p>
+                <p>Créez votre espace client et prenez soin de vos compagnons.</p>
                 <h1 id="register-title">Créer votre compte</h1>
                 <p>Rejoignez notre clinique vétérinaire.</p>
             </header>

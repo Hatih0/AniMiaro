@@ -5,12 +5,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($service['name']) ?> - AniMiaro</title>
+    <link rel="stylesheet" href="/css/style.css">
 
     <style>
         body {
             font-family: Arial, sans-serif;
             background: #f5f7fa;
-            padding: 30px;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
         .container {
@@ -43,6 +47,8 @@
 
 <body>
 
+    <?php include __DIR__ . '/../partials/site-header.php'; ?>
+
     <div class="container">
 
         <h1><?= htmlspecialchars($service['name']) ?></h1>
@@ -64,6 +70,8 @@
         </a>
 
     </div>
+
+    <?php include __DIR__ . '/../partials/site-footer.php'; ?>
 
 </body>
 </html>

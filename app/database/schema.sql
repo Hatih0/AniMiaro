@@ -50,6 +50,7 @@ CREATE TABLE animal_client (
 CREATE TABLE appointment (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
+    veterinarian_id INTEGER,
     animal_id INTEGER NOT NULL,
     service_id INTEGER NOT NULL,
     appointment_date DATETIME NOT NULL,
@@ -58,6 +59,7 @@ CREATE TABLE appointment (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (user_id) REFERENCES user(id),
+    FOREIGN KEY (veterinarian_id) REFERENCES user(id),
     FOREIGN KEY (animal_id) REFERENCES animal_client(id),
     FOREIGN KEY (service_id) REFERENCES service(id)
 );

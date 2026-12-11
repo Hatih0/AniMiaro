@@ -18,12 +18,15 @@ class AuthController
         $this->app = $app;
         $this->userModel = new User($app->db());
     }
-
     /**
      * Afficher le formulaire de login
      */
     public function showLoginForm(): void
     {
+        if ($this->redirectAuthenticatedUser()) {
+            return;
+        }
+
         $error = null;
 
         $this->app->render('auth/login', [
@@ -39,6 +42,10 @@ class AuthController
      */
     public function login(): void
     {
+        if ($this->redirectAuthenticatedUser()) {
+            return;
+        }
+
         $username = trim((string) ($this->app->request()->data->username ?? ''));
         $password = (string) ($this->app->request()->data->password ?? '');
 
@@ -58,7 +65,7 @@ class AuthController
 
         $user = $this->userModel->authenticate($username, $password);
 
-        if ($user === null || !in_array($user['type'], ['admin', 'client'], true)) {
+        if ($user === null || !in_array($user['type'], ['admin', 'veterinaire', 'secretaire', 'client'], true)) {
             $this->app->render('auth/login', [
                 'error' => 'Identifiants invalides ou accès non autorisé.',
                 'default_username' => $username,
@@ -82,7 +89,7 @@ class AuthController
         $_SESSION['logged_in'] = true;
         $_SESSION['success_message'] = 'Connexion réussie ! Bienvenue ' . $user['username'] . '.';
 
-        $this->app->redirect($user['type'] === 'admin' ? '/admin/dashboard' : '/mes-animaux');
+        $this->app->redirect($this->homeForRole($user['type']));
     }
 
     /**
@@ -114,8 +121,7 @@ class AuthController
         // Détruire la session
         session_destroy();
 
-        // Rediriger vers la page de login
-        $this->app->redirect('/login');
+        $this->app->redirect('/');
     }
 
     /**
@@ -149,5 +155,32 @@ class AuthController
             $this->app->redirect('/login');
             exit;
         }
+    }
+
+    private function redirectAuthenticatedUser(): bool
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        if (empty($_SESSION['logged_in'])) {
+            return false;
+        }
+
+        $this->app->redirect($this->homeForRole($_SESSION['user_type'] ?? ''));
+
+        return true;
+    }
+
+    private function homeForRole(string $role): string
+    {
+        if ($role === 'client') {
+            return '/mes-animaux';
+        }
+        if ($role === 'veterinaire') {
+            return '/veterinaire/rendez-vous';
+        }
+
+        return '/';
     }
 }
