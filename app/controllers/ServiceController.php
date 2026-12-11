@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\ServiceModel;
+use app\utils\ListQuery;
 use Flight;
 
 class ServiceController
@@ -17,10 +18,21 @@ class ServiceController
     // Liste des services
     public function index()
     {
-        $services = $this->serviceModel->getAllServices();
+        $allServices = $this->serviceModel->getPublishedServices();
+        $list = ListQuery::prepare($allServices, $_GET);
+        $services = $list['rows'];
+        $totalServices = count($services);
+        $totalPages = 1;
+        $page = 1;
 
         Flight::render('services/index', [
-            'services' => $services
+            'services' => $services,
+            'totalServices' => $totalServices,
+            'currentPage' => $page,
+            'totalPages' => $totalPages,
+            'listState' => $list['state'], 'listStatuses' => [], 'listCategories' => [],
+            'currentUser' => $this->getCurrentUser(),
+            'csp_nonce' => Flight::app()->get('csp_nonce'),
         ]);
     }
 
@@ -30,12 +42,29 @@ class ServiceController
         $service = $this->serviceModel->getServiceById($id);
 
         if (!$service) {
-            Flight::halt(404, 'Service introuvable');
+            Flight::render('errors/service-not-found');
             return;
         }
 
         Flight::render('services/detail', [
-            'service' => $service
+            'service' => $service,
+            'currentUser' => $this->getCurrentUser(),
         ]);
+    }
+
+    private function getCurrentUser(): ?array
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        if (empty($_SESSION['logged_in']) || empty($_SESSION['user_id'])) {
+            return null;
+        }
+
+        return [
+            'username' => $_SESSION['username'] ?? 'Utilisateur',
+            'type' => $_SESSION['user_type'] ?? '',
+        ];
     }
 }

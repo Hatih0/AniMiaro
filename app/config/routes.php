@@ -2,8 +2,13 @@
 <?php
 
 use app\controllers\AuthController;
-use app\controllers\CategoryController;
+use app\controllers\AdminController;
+use app\controllers\AnimalController;
+use app\controllers\AppointmentController;
+use app\controllers\InvoiceController;
 use app\controllers\ServiceController;
+use app\controllers\UserController;
+use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
 
@@ -14,18 +19,10 @@ use flight\net\Router;
 
 $router->group('', function(Router $router) use ($app) {
 
-    // Accueil
-    $router->get('/', function () {
-        Flight::redirect('/hello/hello');
-    });
-
-    $router->get('/hello/hello', function () use ($app) {
-        $app->render('hello/hello');
-    });
-
     // Services
     $serviceController = new ServiceController();
 
+    $router->get('/', [$serviceController, 'index']);
     $router->get('/services', [$serviceController, 'index']);
 
     $router->get('/services/@id:[0-9]+', [$serviceController, 'detail']);
@@ -36,5 +33,72 @@ $router->group('', function(Router $router) use ($app) {
     $router->get('/login', [$authController, 'showLoginForm']);
     $router->post('/login', [$authController, 'login']);
     $router->get('/logout', [$authController, 'logout']);
+
+    // Inscription des clients
+    $userController = new UserController($app);
+    $router->get('/inscription', [$userController, 'showRegistrationForm']);
+    $router->post('/inscription', [$userController, 'register']);
+    $router->get('/profil', [$userController, 'showProfile']);
+    $router->post('/profil/informations', [$userController, 'updateProfile']);
+    $router->post('/profil/mot-de-passe', [$userController, 'updatePassword']);
+
+    // Espace d'administration
+    $adminController = new AdminController($app);
+    $router->get('/admin', [$adminController, 'dashboard']);
+    $router->get('/admin/clients', [$adminController, 'clients']);
+    $router->get('/admin/clients/@id:[0-9]+/supprimer', [$adminController, 'confirmClientDeletion']);
+    $router->post('/admin/clients/@id:[0-9]+/supprimer', [$adminController, 'deleteClient']);
+    $router->get('/admin/veterinaires', [$adminController, 'veterinarians']);
+    $router->get('/admin/secretaires', [$adminController, 'secretaries']);
+    $router->get('/admin/secretaires/@id:[0-9]+/supprimer', [$adminController, 'confirmSecretaryDeletion']);
+    $router->post('/admin/secretaires/@id:[0-9]+/supprimer', [$adminController, 'deleteSecretary']);
+    $router->get('/admin/stagiaires', [$adminController, 'trainees']);
+    $router->get('/admin/archive', [$adminController, 'archive']);
+    $router->post('/admin/archive/@entity:(user|service|animal)/@id:[0-9]+/restaurer', [$adminController, 'restoreArchived']);
+    $router->post('/admin/archive/@entity:(user|service|animal)/@id:[0-9]+/supprimer', [$adminController, 'permanentlyDeleteArchived']);
+    $router->get('/admin/rendez-vous', [$adminController, 'appointments']);
+    $router->get('/admin/services', [$adminController, 'services']);
+    $router->get('/admin/services/ajouter', [$adminController, 'createService']);
+    $router->post('/admin/services/ajouter', [$adminController, 'storeService']);
+    $router->get('/admin/services/@id:[0-9]+/modifier', [$adminController, 'editService']);
+    $router->post('/admin/services/@id:[0-9]+/modifier', [$adminController, 'updateService']);
+    $router->get('/admin/services/@id:[0-9]+/supprimer', [$adminController, 'confirmServiceDeletion']);
+    $router->post('/admin/services/@id:[0-9]+/supprimer', [$adminController, 'deleteService']);
+    $router->get('/admin/veterinaires/@id:[0-9]+/supprimer', [$adminController, 'confirmVeterinarianDeletion']);
+    $router->post('/admin/veterinaires/@id:[0-9]+/supprimer', [$adminController, 'deleteVeterinarian']);
+    $router->get('/admin/stagiaires/@id:[0-9]+/supprimer', [$adminController, 'confirmTraineeDeletion']);
+    $router->post('/admin/stagiaires/@id:[0-9]+/supprimer', [$adminController, 'deleteTrainee']);
+
+    // Facturation : gestion par le secrétariat et consultation par l'administration
+    $invoiceController = new InvoiceController($app);
+    $router->get('/admin/factures', [$invoiceController, 'adminIndex']);
+    $router->get('/admin/clients/recherche', [$invoiceController, 'adminClientSearch']);
+    $router->get('/secretaire/factures', [$invoiceController, 'secretaryIndex']);
+    $router->get('/secretaire/factures/ajouter', [$invoiceController, 'create']);
+    $router->post('/secretaire/factures/ajouter', [$invoiceController, 'store']);
+    $router->get('/secretaire/clients/recherche', [$invoiceController, 'secretaryClientSearch']);
+    $router->post('/secretaire/clients/partiels', [$invoiceController, 'createPartialClient']);
+    $router->get('/secretaire/rendez-vous-a-facturer', [$invoiceController, 'appointmentsToInvoice']);
+    $router->post('/secretaire/rendez-vous/@id:[0-9]+/facturer', [$invoiceController, 'billAppointment']);
+    $router->get('/secretaire/factures/@id:[0-9]+/paiement', [$invoiceController, 'paymentForm']);
+    $router->post('/secretaire/factures/@id:[0-9]+/paiement', [$invoiceController, 'recordPayment']);
+
+    // Espace client : gestion des animaux
+    $animalController = new AnimalController($app);
+    $router->get('/mes-animaux', [$animalController, 'index']);
+    $router->get('/mes-animaux/ajouter', [$animalController, 'create']);
+    $router->post('/mes-animaux/ajouter', [$animalController, 'store']);
+    $router->get('/mes-animaux/@id:[0-9]+/modifier', [$animalController, 'edit']);
+    $router->post('/mes-animaux/@id:[0-9]+/modifier', [$animalController, 'update']);
+    $router->get('/mes-animaux/@id:[0-9]+/supprimer', [$animalController, 'confirmDelete']);
+    $router->post('/mes-animaux/@id:[0-9]+/supprimer', [$animalController, 'delete']);
+
+    // Rendez-vous : espace client et demandes assignées au vétérinaire
+    $appointmentController = new AppointmentController($app);
+    $router->get('/mes-rendez-vous', [$appointmentController, 'clientIndex']);
+    $router->get('/rendez-vous/demander', [$appointmentController, 'requestForm']);
+    $router->post('/rendez-vous/demander', [$appointmentController, 'storeRequest']);
+    $router->get('/veterinaire/rendez-vous', [$appointmentController, 'veterinarianIndex']);
+    $router->post('/veterinaire/rendez-vous/@id:[0-9]+/accepter', [$appointmentController, 'accept']);
 
 }, [SecurityHeadersMiddleware::class]);

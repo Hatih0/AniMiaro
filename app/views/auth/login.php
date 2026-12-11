@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Connexion Admin - Takalo</title>
+    <title>Connexion - AniMiaro</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
     <div class="login-container">
         <div class="login-card">
             <div class="login-header">
-                <h1>Takalo</h1>
-                <p>Espace Administration</p>
+                <h1>AniMiaro</h1>
+                <p>Espace client et administration</p>
             </div>
             
             <?php if (!empty($error)): ?>
@@ -53,7 +53,7 @@
             </form>
 
             <div class="login-footer">
-                <p>Accès réservé aux administrateurs</p>
+                <p>Pas encore de compte ? <a href="/inscription">Créer un compte client</a></p>
             </div>
         </div>
     </div>

@@ -34,8 +34,9 @@ This is basically a single file application. The only exception to this is the c
 
 To use the simple version, you'll need to move the `index-simple.php` file to the `public/` directory and rename it to `index.php`. You can delete any other controllers, views, or config files (except the `config.php` file of course).
 
-With the simple setup, there is two very import security steps to be aware of. 
-- **DO NOT SAVE SENSITIVE CREDENTIALS TO THE `index.php` FILE**. 
+With the simple setup, there is two very import security steps to be aware of.
+
+- **DO NOT SAVE SENSITIVE CREDENTIALS TO THE `index.php` FILE**.
 - **DO NOT COMMIT ANY TYPE OF SENSITIVE CREDENTIALS TO YOUR REPOSITORY**.
 
 This is what the config file is for. If you need to save sensitive credentials, save them to the config file and then reference them in the `index.php` file.
@@ -44,7 +45,7 @@ This is what the config file is for. If you need to save sensitive credentials, 
 
 ### No Dependency Setup
 
-To run the application in development, you can run these commands 
+To run the application in development, you can run these commands
 
 ```bash
 cd cool-project-name
@@ -58,15 +59,18 @@ __Note: If you run into an error similar to this `Failed to listen on localhost:
 ### Docker Setup
 
 You can [install Docker](https://docs.docker.com/engine/install/) and use `docker-compose` to run the app with `docker`, so you can run these commands:
+
 ```bash
 cd cool-project-name
 docker-compose up -d
 # or if a newer version of docker
 docker compose up -d
 ```
+
 After that, open `http://localhost:8000` in your browser.
 
 ### Vagrant Setup
+
 You can [install Vagrant](https://vagrantup.com/download) and a provider like [VirtualBox](https://www.virtualbox.org/wiki/Downloads) and use simple run the following command to bring up an environment with PHP/MariaDB already setup based on [n0nag0n/firefly](https://github.com/n0nag0n/firefly)
 
 ```bash
@@ -107,4 +111,31 @@ project-root/
 > _Predefined instructions for AI tools are included in this skeleton, making it easier for AI assistants to understand and help you with this structure._
 
 ## Do it!
+
 That's it! Go build something flipping sweet!
+
+## Rendez-vous client et vétérinaire
+
+Les clients connectés peuvent créer une demande depuis leur espace, en choisissant un animal de leur compte, un vétérinaire, un service et une date future. La demande apparaît dans `/veterinaire/rendez-vous` uniquement pour le vétérinaire choisi ; son acceptation passe son statut à `planifie`.
+
+Après mise à jour d'une base existante, exécuter une fois `php app/scripts/migrate_appointments.php` pour ajouter le vétérinaire assigné aux rendez-vous. Le script peut être relancé sans risque.
+
+## Espace d'administration
+
+Un administrateur connecté accède à `/admin` pour consulter les listes de clients, vétérinaires, secrétaires, rendez-vous et services. La gestion des services permet de les ajouter, modifier et publier/dépublier ; seuls les services publiés sont montrés sur la vitrine et proposés lors d'une demande de rendez-vous.
+
+Pour une base existante, exécuter `php app/scripts/migrate_services_publication.php` afin d'ajouter l'état de publication des services. Les services existants sont publiés par défaut.
+
+Les photos et le rôle stagiaire utilisent aussi des migrations idempotentes pour les bases existantes : `php app/scripts/migrate_service_images.php` et `php app/scripts/migrate_trainee_role.php`. Les images JPEG, PNG et WebP (5 Mo maximum) sont stockées dans `public/images/services`. Le format est vérifié à partir du contenu réel de l'image.
+
+La suppression d'un service est bloquée s'il figure dans un rendez-vous ou une facture ; celle d'un vétérinaire est bloquée s'il a des rendez-vous assignés. Les deux opérations passent par une page de confirmation.
+
+## Facturation
+
+Après mise à jour d'une base existante, exécuter `php app/scripts/migrate_partial_clients_and_appointment_invoices.php` pour ajouter les clients non connectés et le lien de facturation des rendez-vous. La migration conserve les factures et peut être relancée sans risque.
+
+L'archivage des comptes, services et animaux utilise une suppression logique. Après mise à jour d'une base existante, exécuter une fois `php app/scripts/migrate_soft_deletes.php` pour ajouter les colonnes d'archivage. Les administrateurs peuvent restaurer les éléments depuis `/admin/archive`. La suppression définitive reste bloquée lorsqu'un rendez-vous ou une facture conserve une référence historique.
+
+L'espace secrétaire (`/secretaire/factures`) permet de créer une facture à partir d'un client connecté ou d'un client non connecté ajouté par son nom complet. La recherche de clients propose des suggestions dynamiques. La secrétaire peut enregistrer des paiements partiels ou complets et filtrer les factures par période, client et état de paiement.
+
+Le menu `/secretaire/rendez-vous-a-facturer` liste les rendez-vous terminés non encore facturés. Une facture reprend le client et le service du rendez-vous, et un rendez-vous ne peut être facturé qu'une seule fois. Le tableau de bord admin affiche le CA encaissé et le solde restant à payer ; `/admin/factures` donne accès à la liste filtrable des factures.

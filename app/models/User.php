@@ -4,9 +4,6 @@ namespace app\models;
 
 use flight\database\PdoWrapper;
 
-/**
- * User Model - Gestion des utilisateurs
- */
 class User
 {
     private PdoWrapper $db;
@@ -16,139 +13,130 @@ class User
         $this->db = $db;
     }
 
-    public function getAllUsers(): array
-    {
-        $statement = $this->db->runQuery('SELECT id, username, type, created_at FROM users WHERE type != "admin" ORDER BY created_at DESC');
-        return $statement->fetchAll();
-    }
-
-    public function countUsers(): int
-    {
-        $statement = $this->db->runQuery('SELECT COUNT(*) AS count FROM users WHERE type != "admin"');
-        $result = $statement->fetch();
-        return (int)($result['count'] ?? 0);
-    }
-
-    /**
-     * Trouver un utilisateur par son nom d'utilisateur
-     * 
-     * @param string $username
-     * @return array|null
-     */
     public function findByUsername(string $username): ?array
     {
         $statement = $this->db->runQuery(
-            'SELECT id, username, password, type, created_at FROM users WHERE username = ?',
+            'SELECT u.id, u.username, u.email, u.password, u.nom, u.prenom, u.telephone, u.adresse, r.name AS type, u.created_at FROM user u JOIN role r ON r.id = u.role_id WHERE u.username = ? AND u.deleted_at IS NULL',
             [$username]
         );
         $user = $statement->fetch();
+
         return $user ?: null;
     }
 
-    /**
-     * Trouver un utilisateur par son ID
-     * 
-     * @param int $id
-     * @return array|null
-     */
     public function findById(int $id): ?array
     {
         $statement = $this->db->runQuery(
-            'SELECT id, username, type, created_at FROM users WHERE id = ?',
+            'SELECT u.id, u.username, u.email, r.name AS type, u.created_at FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ? AND u.deleted_at IS NULL',
             [$id]
         );
         $user = $statement->fetch();
+
         return $user ?: null;
     }
 
-    /**
-     * Vérifier si l'utilisateur est admin
-     * 
-     * @param array $user
-     * @return bool
-     */
+    public function getProfile(int $id): ?array
+    {
+        $profile = $this->db->runQuery(
+            'SELECT u.id, u.username, u.email, u.nom, u.prenom, r.name AS type FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ? AND u.deleted_at IS NULL',
+            [$id]
+        )->fetch(\PDO::FETCH_ASSOC);
+        return $profile ?: null;
+    }
+
+    public function emailExistsForAnotherUser(string $email, int $userId): bool
+    {
+        return (bool) $this->db->runQuery(
+            'SELECT 1 FROM user WHERE email = ? COLLATE NOCASE AND id <> ? LIMIT 1',
+            [$email, $userId]
+        )->fetch(\PDO::FETCH_ASSOC);
+    }
+
+    public function updateProfile(int $userId, string $name, string $email): bool
+    {
+        $statement = $this->db->runQuery(
+            'UPDATE user SET nom = ?, email = ? WHERE id = ? AND deleted_at IS NULL',
+            [$name, $email, $userId]
+        );
+        return $statement->rowCount() > 0;
+    }
+
+    public function changePassword(int $userId, string $currentPassword, string $newPassword): bool
+    {
+        $stored = $this->db->runQuery(
+            'SELECT password FROM user WHERE id = ? AND deleted_at IS NULL', [$userId]
+        )->fetch(\PDO::FETCH_ASSOC);
+        if (!$stored || !password_verify($currentPassword, $stored['password'])) return false;
+
+        $statement = $this->db->runQuery(
+            'UPDATE user SET password = ? WHERE id = ? AND deleted_at IS NULL',
+            [password_hash($newPassword, PASSWORD_DEFAULT), $userId]
+        );
+        return $statement->rowCount() > 0;
+    }
+
     public function isAdmin(array $user): bool
     {
-        return isset($user['type']) && $user['type'] === 'admin';
+        return ($user['type'] ?? null) === 'admin';
     }
 
-    /**
-     * Vérifier le mot de passe
-     * 
-     * @param string $password
-     * @param string $storedPassword
-     * @return bool
-     */
     public function verifyPassword(string $password, string $storedPassword): bool
     {
-        return $password === $storedPassword;
+        return password_verify($password, $storedPassword);
     }
 
-    /**
-     * Authentifier un utilisateur
-     * 
-     * @param string $username
-     * @param string $password
-     * @return array|null Retourne l'utilisateur si authentifié, null sinon
-     */
     public function authenticate(string $username, string $password): ?array
     {
         $user = $this->findByUsername($username);
-        
-        if ($user === null) {
+        if ($user === null || !$this->verifyPassword($password, $user['password'])) {
             return null;
         }
 
-        if (!$this->verifyPassword($password, $user['password'])) {
-            return null;
-        }
-
-        // Ne pas retourner le mot de passe
         unset($user['password']);
-        
         return $user;
     }
 
-    /**
-     * Authentifier un utilisateur admin
-     * 
-     * @param string $username
-     * @param string $password
-     * @return array|null Retourne l'utilisateur admin si authentifié, null sinon
-     */
     public function authenticateAdmin(string $username, string $password): ?array
     {
         $user = $this->authenticate($username, $password);
-        
-        if ($user === null) {
-            return null;
-        }
-
-        if (!$this->isAdmin($user)) {
-            return null;
-        }
-
-        return $user;
+        return $user !== null && $this->isAdmin($user) ? $user : null;
     }
 
-    public function register(string $username, string $password): bool
+    public function usernameOrEmailExists(string $username, string $email): bool
     {
-
-        // Insérer le nouvel utilisateur dans la base de données
-        $this->db->runQuery(
-            'INSERT INTO users (username, password, type, created_at) VALUES (?, ?, ?, NOW())',
-            [$username, $password, 'user']
+        $statement = $this->db->runQuery(
+            'SELECT 1 FROM user WHERE username = ? OR email = ? LIMIT 1',
+            [$username, $email]
         );
 
-        return true;
+        return (bool) $statement->fetch();
     }
+
+    public function register(array $data): int
+    {
+        $this->db->runQuery(
+            "INSERT INTO user (username, email, password, nom, prenom, telephone, adresse, role_id) VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT id FROM role WHERE name = 'client'))",
+            [
+                $data['username'],
+                $data['email'],
+                password_hash($data['password'], PASSWORD_DEFAULT),
+                $data['nom'],
+                $data['prenom'],
+                $data['telephone'],
+                $data['adresse'],
+            ]
+        );
+
+        return (int) $this->db->lastInsertId();
+    }
+
     public function getLastInsert(): ?array
     {
         $statement = $this->db->runQuery(
-            'SELECT id, username, type, created_at FROM users ORDER BY id DESC LIMIT 1'
+            'SELECT u.id, u.username, r.name AS type, u.created_at FROM user u JOIN role r ON r.id = u.role_id ORDER BY u.id DESC LIMIT 1'
         );
         $user = $statement->fetch();
+
         return $user ?: null;
     }
-
 }
