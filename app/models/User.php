@@ -35,6 +35,46 @@ class User
         return $user ?: null;
     }
 
+    public function getProfile(int $id): ?array
+    {
+        $profile = $this->db->runQuery(
+            'SELECT u.id, u.username, u.email, u.nom, u.prenom, r.name AS type FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ? AND u.deleted_at IS NULL',
+            [$id]
+        )->fetch(\PDO::FETCH_ASSOC);
+        return $profile ?: null;
+    }
+
+    public function emailExistsForAnotherUser(string $email, int $userId): bool
+    {
+        return (bool) $this->db->runQuery(
+            'SELECT 1 FROM user WHERE email = ? COLLATE NOCASE AND id <> ? LIMIT 1',
+            [$email, $userId]
+        )->fetch(\PDO::FETCH_ASSOC);
+    }
+
+    public function updateProfile(int $userId, string $name, string $email): bool
+    {
+        $statement = $this->db->runQuery(
+            'UPDATE user SET nom = ?, email = ? WHERE id = ? AND deleted_at IS NULL',
+            [$name, $email, $userId]
+        );
+        return $statement->rowCount() > 0;
+    }
+
+    public function changePassword(int $userId, string $currentPassword, string $newPassword): bool
+    {
+        $stored = $this->db->runQuery(
+            'SELECT password FROM user WHERE id = ? AND deleted_at IS NULL', [$userId]
+        )->fetch(\PDO::FETCH_ASSOC);
+        if (!$stored || !password_verify($currentPassword, $stored['password'])) return false;
+
+        $statement = $this->db->runQuery(
+            'UPDATE user SET password = ? WHERE id = ? AND deleted_at IS NULL',
+            [password_hash($newPassword, PASSWORD_DEFAULT), $userId]
+        );
+        return $statement->rowCount() > 0;
+    }
+
     public function isAdmin(array $user): bool
     {
         return ($user['type'] ?? null) === 'admin';

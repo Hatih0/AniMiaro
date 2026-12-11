@@ -24,6 +24,7 @@ $statusLabels = [
                 <nav class="header-nav" aria-label="Navigation vétérinaire">
                     <span class="user-info">Bonjour, <?= $escape($username) ?></span>
                     <a class="btn btn-secondary btn-small" href="/">Site vitrine</a>
+                    <a class="btn btn-secondary btn-small" href="/profil">Mon profil</a>
                     <a class="btn btn-secondary btn-small" href="/logout">Déconnexion</a>
                 </nav>
             </div>
