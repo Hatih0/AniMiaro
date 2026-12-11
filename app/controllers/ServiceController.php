@@ -35,9 +35,11 @@ class ServiceController
 
         Flight::render('services/index', [
             'services' => $services,
+            'totalServices' => $totalServices,
             'currentPage' => $page,
             'totalPages' => $totalPages,
             'currentUser' => $this->getCurrentUser(),
+            'csp_nonce' => Flight::app()->get('csp_nonce'),
         ]);
     }
 

@@ -4,66 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Service introuvable</title>
-
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background-color: #f5eadb;
-            font-family: Arial, sans-serif;
-        }
-
-        .error-container {
-            text-align: center;
-            padding: 40px;
-        }
-
-        .error-container h1 {
-            font-size: 55px;
-            color: #8b5e3c;
-            margin-bottom: 20px;
-        }
-
-        .error-container p {
-            font-size: 20px;
-            color: #765c46;
-            margin-bottom: 30px;
-        }
-
-        .error-container a {
-            display: inline-block;
-            padding: 12px 25px;
-            background-color: #a8754f;
-            color: white;
-            text-decoration: none;
-            border-radius: 8px;
-            transition: 0.3s;
-        }
-
-        .error-container a:hover {
-            background-color: #805536;
-        }
-    </style>
+    <title>Service introuvable — AniMiaro</title>
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 
-<body>
-
-    <div class="error-container">
-        <h1>WHOOPS !</h1>
-
-        <p>Service inexistant </p>
-
-        <a href="/services">Retour aux services</a>
-    </div>
+<body class="theme-error-page">
+    <?php include __DIR__ . '/../partials/site-header.php'; ?>
+    <main class="theme-error-main">
+        <section class="theme-error-card" aria-labelledby="service-error-title">
+            <span class="theme-error-code">Erreur 404 · Service indisponible</span>
+            <h1 id="service-error-title">Ce service est introuvable.</h1>
+            <p>Il a peut-être été déplacé ou n’est plus disponible. Vous pouvez revenir à la liste de nos services.</p>
+            <a class="btn btn-primary" href="/services">Retour aux services <span aria-hidden="true">→</span></a>
+        </section>
+    </main>
+    <?php include __DIR__ . '/../partials/site-footer.php'; ?>
 
 </body>
 </html>
