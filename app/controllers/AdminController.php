@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\AdminModel;
+use app\models\InvoiceModel;
 use app\models\ServiceModel;
 use flight\Engine;
 
@@ -10,12 +11,14 @@ class AdminController
 {
     private Engine $app;
     private AdminModel $adminModel;
+    private InvoiceModel $invoiceModel;
     private ServiceModel $serviceModel;
 
     public function __construct(Engine $app)
     {
         $this->app = $app;
         $this->adminModel = new AdminModel($app->db());
+        $this->invoiceModel = new InvoiceModel($app->db());
         $this->serviceModel = new ServiceModel();
     }
 
@@ -35,6 +38,7 @@ class AdminController
                 'appointments' => $this->adminModel->countAppointments(),
                 'services' => $this->adminModel->countServices(),
             ],
+            'financials' => $this->invoiceModel->getFinancialSummary(),
             'successMessage' => $this->takeFlash('success_message'),
         ]);
     }

@@ -5,6 +5,7 @@ use app\controllers\AuthController;
 use app\controllers\AdminController;
 use app\controllers\AnimalController;
 use app\controllers\AppointmentController;
+use app\controllers\InvoiceController;
 use app\controllers\ServiceController;
 use app\controllers\UserController;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -57,6 +58,15 @@ $router->group('', function(Router $router) use ($app) {
     $router->post('/admin/veterinaires/@id:[0-9]+/supprimer', [$adminController, 'deleteVeterinarian']);
     $router->get('/admin/stagiaires/@id:[0-9]+/supprimer', [$adminController, 'confirmTraineeDeletion']);
     $router->post('/admin/stagiaires/@id:[0-9]+/supprimer', [$adminController, 'deleteTrainee']);
+
+    // Facturation : gestion par le secrétariat et consultation par l'administration
+    $invoiceController = new InvoiceController($app);
+    $router->get('/admin/factures', [$invoiceController, 'adminIndex']);
+    $router->get('/secretaire/factures', [$invoiceController, 'secretaryIndex']);
+    $router->get('/secretaire/factures/ajouter', [$invoiceController, 'create']);
+    $router->post('/secretaire/factures/ajouter', [$invoiceController, 'store']);
+    $router->get('/secretaire/factures/@id:[0-9]+/paiement', [$invoiceController, 'paymentForm']);
+    $router->post('/secretaire/factures/@id:[0-9]+/paiement', [$invoiceController, 'recordPayment']);
 
     // Espace client : gestion des animaux
     $animalController = new AnimalController($app);

@@ -150,6 +150,9 @@ class AuthController
         if ($role === 'admin') {
             return '/admin';
         }
+        if ($role === 'secretaire') {
+            return '/secretaire/factures';
+        }
 
         return '/';
     }

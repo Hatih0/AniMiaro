@@ -129,3 +129,7 @@ Pour une base existante, exécuter `php app/scripts/migrate_services_publication
 Les photos et le rôle stagiaire utilisent aussi des migrations idempotentes pour les bases existantes : `php app/scripts/migrate_service_images.php` et `php app/scripts/migrate_trainee_role.php`. Les images JPEG, PNG et WebP (5 Mo maximum) sont stockées dans `public/images/services`. Le format est vérifié à partir du contenu réel de l'image.
 
 La suppression d'un service est bloquée s'il figure dans un rendez-vous ou une facture ; celle d'un vétérinaire est bloquée s'il a des rendez-vous assignés. Les deux opérations passent par une page de confirmation.
+
+## Facturation
+
+L'espace secrétaire (`/secretaire/factures`) permet de créer une facture pour un client à partir d'un ou plusieurs services, d'enregistrer un paiement partiel ou complet et de filtrer les factures par période, client et état de paiement. Le tableau de bord admin affiche le CA encaissé et le solde restant à payer ; `/admin/factures` donne accès à la liste filtrable des factures.
