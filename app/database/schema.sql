@@ -18,6 +18,7 @@ CREATE TABLE user (
     telephone TEXT,
     adresse TEXT,
     role_id INTEGER NOT NULL,
+    deleted_at DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (role_id) REFERENCES role(id)
@@ -37,7 +38,8 @@ CREATE TABLE service (
     description TEXT,
     price NUMERIC NOT NULL,
     is_published INTEGER NOT NULL DEFAULT 1 CHECK (is_published IN (0, 1)),
-    image_path TEXT
+    image_path TEXT,
+    deleted_at DATETIME
 );
 
 -- 4. Table des animaux
@@ -51,6 +53,7 @@ CREATE TABLE animal_client (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     photo TEXT,
     poids NUMERIC,
+    deleted_at DATETIME,
 
     FOREIGN KEY (owner_id) REFERENCES user(id)
 );

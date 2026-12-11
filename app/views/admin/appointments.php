@@ -25,8 +25,9 @@ $statusLabels = [
                     <h2>Tous les rendez-vous</h2>
                     <span class="badge badge-primary"><?= count($appointments) ?> rendez-vous</span>
                 </div>
+                <?php include __DIR__ . '/../partials/list-controls.php'; ?>
                 <?php if (empty($appointments)): ?>
-                    <div class="empty-state"><p>Aucun rendez-vous enregistré.</p></div>
+                    <div class="empty-state"><p><?= !empty($listState['q']) || !empty($listState['status']) || !empty($listState['start_date']) || !empty($listState['end_date']) ? 'Aucun résultat ne correspond à vos critères.' : 'Aucun rendez-vous enregistré.' ?></p></div>
                 <?php else: ?>
                     <div class="table-container">
                         <table class="data-table">

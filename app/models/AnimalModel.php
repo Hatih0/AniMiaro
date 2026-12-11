@@ -17,7 +17,7 @@ class AnimalModel
     public function getForOwner(int $ownerId): array
     {
         $statement = $this->db->runQuery(
-            'SELECT id, name, species, age, sexe, poids FROM animal_client WHERE owner_id = ? ORDER BY id DESC',
+            'SELECT id, name, species, age, sexe, poids, created_at FROM animal_client WHERE owner_id = ? AND deleted_at IS NULL ORDER BY id DESC',
             [$ownerId]
         );
 
@@ -27,7 +27,7 @@ class AnimalModel
     public function findForOwner(int $animalId, int $ownerId): ?array
     {
         $statement = $this->db->runQuery(
-            'SELECT id, name, species, age, sexe, poids FROM animal_client WHERE id = ? AND owner_id = ?',
+            'SELECT id, name, species, age, sexe, poids FROM animal_client WHERE id = ? AND owner_id = ? AND deleted_at IS NULL',
             [$animalId, $ownerId]
         );
         $animal = $statement->fetch(PDO::FETCH_ASSOC);
@@ -79,10 +79,19 @@ class AnimalModel
     public function deleteForOwner(int $animalId, int $ownerId): bool
     {
         $statement = $this->db->runQuery(
-            'DELETE FROM animal_client WHERE id = ? AND owner_id = ? AND NOT EXISTS (SELECT 1 FROM appointment WHERE appointment.animal_id = animal_client.id)',
+            'UPDATE animal_client SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND owner_id = ? AND deleted_at IS NULL',
             [$animalId, $ownerId]
         );
 
+        return $statement->rowCount() > 0;
+    }
+
+    public function permanentlyDeleteForOwner(int $animalId, int $ownerId): bool
+    {
+        $statement = $this->db->runQuery(
+            'DELETE FROM animal_client WHERE id = ? AND owner_id = ? AND NOT EXISTS (SELECT 1 FROM appointment WHERE appointment.animal_id = animal_client.id)',
+            [$animalId, $ownerId]
+        );
         return $statement->rowCount() > 0;
     }
 }

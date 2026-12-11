@@ -25,8 +25,9 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                     <div class="alert alert-error" role="alert"><?= $escape($errorMessage) ?></div>
                 <?php endif; ?>
                 <?php if (empty($people)): ?>
-                    <div class="empty-state"><p>Aucun compte dans cette catégorie.</p></div>
+                    <div class="empty-state"><p><?= !empty($listState['q']) || !empty($listState['category']) || !empty($listState['status']) || !empty($listState['start_date']) || !empty($listState['end_date']) ? 'Aucun résultat ne correspond à vos critères.' : 'Aucun compte dans cette catégorie.' ?></p></div>
                 <?php else: ?>
+                    <?php include __DIR__ . '/../partials/list-controls.php'; ?>
                     <div class="table-container">
                         <table class="data-table">
                             <thead>
@@ -49,7 +50,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                         <td><?= $escape($person['telephone'] ?? '—') ?></td>
                                         <td><?= $escape(date('d/m/Y', strtotime($person['created_at']))) ?></td>
                                         <?php if (!empty($deletionBase)): ?>
-                                            <td><a class="btn btn-danger btn-small" href="<?= $escape($deletionBase . '/' . (int) $person['id'] . '/supprimer') ?>">Supprimer</a></td>
+                                            <td><a class="btn btn-danger btn-small" href="<?= $escape($deletionBase . '/' . (int) $person['id'] . '/supprimer') ?>">Archiver</a></td>
                                         <?php endif; ?>
                                     </tr>
                                 <?php endforeach; ?>

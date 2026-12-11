@@ -80,6 +80,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                         <span class="storefront-list-count"><?= (int) $totalServices ?> service<?= $totalServices > 1 ? 's' : '' ?></span>
                     </div>
 
+                    <?php include __DIR__ . '/../partials/list-controls.php'; ?>
                     <?php if (!empty($services)): ?>
                         <div class="storefront-service-grid">
                             <?php foreach ($services as $service): ?>
@@ -108,8 +109,8 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                     <?php else: ?>
                         <div class="storefront-empty-state">
                             <span class="storefront-empty-mark" aria-hidden="true">+</span>
-                            <h4>Nos services arrivent bientôt</h4>
-                            <p>Revenez nous voir prochainement pour découvrir nos soins vétérinaires.</p>
+                            <h4><?= !empty($listState['q']) ? 'Aucun résultat ne correspond à votre recherche.' : 'Nos services arrivent bientôt' ?></h4>
+                            <p><?= !empty($listState['q']) ? 'Modifiez votre recherche pour afficher les services correspondants.' : 'Revenez nous voir prochainement pour découvrir nos soins vétérinaires.' ?></p>
                         </div>
                     <?php endif; ?>
 

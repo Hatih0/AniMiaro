@@ -17,7 +17,7 @@ class AppointmentModel
     public function getAnimalsForOwner(int $ownerId): array
     {
         $statement = $this->db->runQuery(
-            'SELECT id, name, species FROM animal_client WHERE owner_id = ? ORDER BY name',
+            'SELECT id, name, species FROM animal_client WHERE owner_id = ? AND deleted_at IS NULL ORDER BY name',
             [$ownerId]
         );
 
@@ -27,7 +27,7 @@ class AppointmentModel
     public function getVeterinarians(): array
     {
         $statement = $this->db->runQuery(
-            "SELECT u.id, u.username, u.nom, u.prenom FROM user u JOIN role r ON r.id = u.role_id WHERE r.name = 'veterinaire' ORDER BY u.nom, u.prenom"
+            "SELECT u.id, u.username, u.nom, u.prenom FROM user u JOIN role r ON r.id = u.role_id WHERE r.name = 'veterinaire' AND u.deleted_at IS NULL ORDER BY u.nom, u.prenom"
         );
 
         return $statement->fetchAll(PDO::FETCH_ASSOC);
@@ -36,7 +36,7 @@ class AppointmentModel
     public function getServices(): array
     {
         $statement = $this->db->runQuery(
-            'SELECT id, name, description, price FROM service WHERE is_published = 1 ORDER BY name'
+            'SELECT id, name, description, price FROM service WHERE is_published = 1 AND deleted_at IS NULL ORDER BY name'
         );
 
         return $statement->fetchAll(PDO::FETCH_ASSOC);
@@ -45,7 +45,7 @@ class AppointmentModel
     public function isVeterinarian(int $userId): bool
     {
         $statement = $this->db->runQuery(
-            "SELECT 1 FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ? AND r.name = 'veterinaire'",
+            "SELECT 1 FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ? AND r.name = 'veterinaire' AND u.deleted_at IS NULL",
             [$userId]
         );
 
@@ -55,7 +55,7 @@ class AppointmentModel
     public function serviceExists(int $serviceId): bool
     {
         $statement = $this->db->runQuery(
-            'SELECT 1 FROM service WHERE id = ? AND is_published = 1',
+            'SELECT 1 FROM service WHERE id = ? AND is_published = 1 AND deleted_at IS NULL',
             [$serviceId]
         );
 

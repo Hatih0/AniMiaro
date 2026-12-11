@@ -28,22 +28,23 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                     <h2 id="delete-title">Confirmer la suppression</h2>
                 </header>
 
-                <?php if ($hasAppointments): ?>
-                    <div class="alert alert-error" role="alert">
-                        <?= $escape($animal['name']) ?> a des rendez-vous associés. Sa suppression est bloquée pour préserver l’historique.
-                    </div>
-                    <a class="btn btn-secondary" href="/mes-animaux">Retour à mes animaux</a>
-                <?php else: ?>
-                    <p class="animal-delete-warning">
-                        Voulez-vous vraiment supprimer <strong><?= $escape($animal['name']) ?></strong> ?
-                        Cette action est définitive.
-                    </p>
-                    <form method="POST" action="/mes-animaux/<?= (int) $animal['id'] ?>/supprimer" class="animal-form-actions">
+                <p class="animal-delete-warning">Archiver <strong><?= $escape($animal['name']) ?></strong> ? Il sera masqué de votre liste et pourra être restauré par l’administration.</p>
+                <form method="POST" action="/mes-animaux/<?= (int) $animal['id'] ?>/supprimer" class="animal-form-actions">
+                    <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+                    <input type="hidden" name="mode" value="archive">
+                    <button type="submit" class="btn btn-primary">Archiver</button>
+                </form>
+                <?php if (!$hasAppointments): ?>
+                    <p class="animal-delete-warning">La suppression définitive ne peut pas être annulée.</p>
+                    <form method="POST" action="/mes-animaux/<?= (int) $animal['id'] ?>/supprimer" class="animal-form-actions" data-confirm="Supprimer définitivement cet animal ? Cette action est irréversible.">
                         <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
-                        <button type="submit" class="btn btn-danger">Confirmer la suppression</button>
-                        <a class="btn btn-secondary" href="/mes-animaux">Annuler</a>
+                        <input type="hidden" name="mode" value="permanent">
+                        <button type="submit" class="btn btn-danger">Supprimer définitivement</button>
                     </form>
+                <?php else: ?>
+                    <div class="alert alert-info" role="status">Cet animal a des rendez-vous associés; seule l’archive est possible pour préserver l’historique.</div>
                 <?php endif; ?>
+                <a class="btn btn-secondary" href="/mes-animaux">Annuler</a>
             </section>
         </main>
     </div>

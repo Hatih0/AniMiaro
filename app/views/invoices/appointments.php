@@ -27,8 +27,9 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                     <div class="alert alert-error" role="alert"><?= $escape($errorMessage) ?></div>
                 <?php endif; ?>
 
+                <?php include __DIR__ . '/../partials/list-controls.php'; ?>
                 <?php if (empty($appointments)): ?>
-                    <div class="empty-state"><p>Aucun rendez-vous terminé ne reste à facturer.</p></div>
+                    <div class="empty-state"><p><?= !empty($listState['q']) || !empty($listState['category']) || !empty($listState['start_date']) || !empty($listState['end_date']) ? 'Aucun résultat ne correspond à vos critères.' : 'Aucun rendez-vous terminé ne reste à facturer.' ?></p></div>
                 <?php else: ?>
                     <div class="table-container">
                         <table class="data-table">

@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\AnimalModel;
 use app\models\AppointmentModel;
+use app\utils\ListQuery;
 use flight\Engine;
 
 class AppointmentController
@@ -26,8 +27,9 @@ class AppointmentController
             return;
         }
 
+        $list = ListQuery::prepare($this->appointmentModel->getForClient($clientId), $_GET);
         $this->app->render('appointments/client', [
-            'appointments' => $this->appointmentModel->getForClient($clientId),
+            'appointments' => $list['rows'], 'listState' => $list['state'], 'listStatuses' => $list['statuses'], 'listCategories' => [], 'listHasDate' => $list['hasDate'], 'listSortOptions' => $list['sortOptions'],
             'username' => $_SESSION['username'] ?? 'Client',
             'successMessage' => $this->takeFlash('success_message'),
             'errorMessage' => $this->takeFlash('error_message'),
@@ -104,8 +106,9 @@ class AppointmentController
             return;
         }
 
+        $list = ListQuery::prepare($this->appointmentModel->getForVeterinarian($veterinarianId), $_GET);
         $this->app->render('appointments/veterinarian', [
-            'appointments' => $this->appointmentModel->getForVeterinarian($veterinarianId),
+            'appointments' => $list['rows'], 'listState' => $list['state'], 'listStatuses' => $list['statuses'], 'listCategories' => [], 'listHasDate' => $list['hasDate'], 'listSortOptions' => $list['sortOptions'],
             'username' => $_SESSION['username'] ?? 'Vétérinaire',
             'csrfToken' => $this->getCsrfToken(),
             'successMessage' => $this->takeFlash('success_message'),

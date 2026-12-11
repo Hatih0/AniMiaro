@@ -15,6 +15,7 @@ $statusLabels = [
     <title>Factures — AniMiaro</title>
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/client-autocomplete.js" nonce="<?= $escape($csp_nonce ?? '') ?>" defer></script>
+    <script src="/js/list-controls.js" defer></script>
 </head>
 <body>
     <div class="dashboard-container">
@@ -43,6 +44,10 @@ $statusLabels = [
                 <?php endif; ?>
 
                 <form method="GET" action="<?= $isAdmin ? '/admin/factures' : '/secretaire/factures' ?>" class="invoice-filters">
+                    <div class="form-group">
+                        <label for="q">Recherche</label>
+                        <input type="search" id="q" name="q" value="<?= $escape($listState['q']) ?>" placeholder="Référence, client ou service" data-search-debounce>
+                    </div>
                     <div class="form-group">
                         <label for="start_date">Du</label>
                         <input type="date" id="start_date" name="start_date" value="<?= $escape($filters['start_date']) ?>">
@@ -79,6 +84,8 @@ $statusLabels = [
                         </select>
                     </div>
                     <div class="invoice-filter-actions">
+                        <label>Trier par <select name="sort"><option value="">Ordre récent</option><?php foreach (['invoice_date'=>'Date', 'client_name'=>'Client', 'total_amount'=>'Total', 'payment_status'=>'Statut', 'reference'=>'Référence'] as $sortKey => $sortLabel): ?><option value="<?= $escape($sortKey) ?>" <?= $listState['sort'] === $sortKey ? 'selected' : '' ?>><?= $escape($sortLabel) ?></option><?php endforeach; ?></select></label>
+                        <label>Sens <select name="dir"><option value="asc" <?= $listState['dir'] === 'asc' ? 'selected' : '' ?>>Croissant</option><option value="desc" <?= $listState['dir'] === 'desc' ? 'selected' : '' ?>>Décroissant</option></select></label>
                         <button class="btn btn-primary" type="submit">Filtrer</button>
                         <a class="btn btn-secondary" href="<?= $isAdmin ? '/admin/factures' : '/secretaire/factures' ?>">Réinitialiser</a>
                     </div>

@@ -26,7 +26,7 @@ class InvoiceModel
                     COALESCE(NULLIF(TRIM(COALESCE(u.prenom, '') || ' ' || COALESCE(u.nom, '')), ''), u.username) AS full_name
                 FROM user u
                 JOIN role r ON r.id = u.role_id
-                WHERE r.name = 'client'
+                WHERE r.name = 'client' AND u.deleted_at IS NULL
                     AND COALESCE(NULLIF(TRIM(COALESCE(u.prenom, '') || ' ' || COALESCE(u.nom, '')), ''), u.username) LIKE ?
                 UNION ALL
                 SELECT 'partial' AS client_type, cp.id, cp.full_name
@@ -78,7 +78,7 @@ class InvoiceModel
                     COALESCE(NULLIF(TRIM(COALESCE(u.prenom, '') || ' ' || COALESCE(u.nom, '')), ''), u.username) AS full_name
                  FROM user u
                  JOIN role r ON r.id = u.role_id
-                 WHERE u.id = ? AND r.name = 'client'",
+                 WHERE u.id = ? AND r.name = 'client' AND u.deleted_at IS NULL",
                 [$clientId]
             )->fetch(PDO::FETCH_ASSOC);
         } elseif ($clientType === 'partial') {
@@ -96,7 +96,7 @@ class InvoiceModel
     public function getServices(): array
     {
         return $this->db->runQuery(
-            'SELECT id, name, price FROM service ORDER BY name, id'
+            'SELECT id, name, price FROM service WHERE deleted_at IS NULL ORDER BY name, id'
         )->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -127,7 +127,7 @@ class InvoiceModel
             $serviceIds = array_keys($validatedQuantities);
             $placeholders = implode(',', array_fill(0, count($serviceIds), '?'));
             $services = $this->db->runQuery(
-                'SELECT id, price FROM service WHERE id IN (' . $placeholders . ')',
+                'SELECT id, price FROM service WHERE deleted_at IS NULL AND id IN (' . $placeholders . ')',
                 $serviceIds
             )->fetchAll(PDO::FETCH_ASSOC);
             if (count($services) !== count($validatedQuantities)) {

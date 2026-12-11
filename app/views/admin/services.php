@@ -27,8 +27,9 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                 <?php if (!empty($errorMessage)): ?>
                     <div class="alert alert-error" role="alert"><?= $escape($errorMessage) ?></div>
                 <?php endif; ?>
+                <?php include __DIR__ . '/../partials/list-controls.php'; ?>
                 <?php if (empty($services)): ?>
-                    <div class="empty-state"><p>Aucun service. Ajoutez-en un pour l’afficher sur la vitrine.</p></div>
+                    <div class="empty-state"><p><?= !empty($listState['q']) || !empty($listState['status']) || !empty($listState['category']) ? 'Aucun résultat ne correspond à vos critères.' : 'Aucun service. Ajoutez-en un pour l’afficher sur la vitrine.' ?></p></div>
                 <?php else: ?>
                     <div class="table-container">
                         <table class="data-table">
