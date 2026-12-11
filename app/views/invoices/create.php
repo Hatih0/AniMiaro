@@ -8,6 +8,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Créer une facture — AniMiaro</title>
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/client-autocomplete.js" nonce="<?= $escape($csp_nonce ?? '') ?>" defer></script>
 </head>
 <body>
     <div class="dashboard-container">
@@ -22,24 +23,37 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                     <div class="alert alert-error" role="alert"><?= $escape($error) ?></div>
                 <?php endif; ?>
 
-                <?php if (empty($clients) || empty($services)): ?>
+                <?php if (empty($services)): ?>
                     <div class="alert alert-error" role="alert">
-                        <?= empty($clients) ? 'Aucun client n’est disponible.' : 'Aucun service n’est disponible.' ?>
+                        Aucun service n’est disponible.
                     </div>
                 <?php else: ?>
                     <form method="POST" action="/secretaire/factures/ajouter" class="register-form">
                         <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
-                        <div class="form-group">
-                            <label for="client_id">Client</label>
-                            <select id="client_id" name="client_id" required>
-                                <option value="">Choisir un client</option>
-                                <?php foreach ($clients as $client): ?>
-                                    <?php $clientName = trim(($client['prenom'] ?? '') . ' ' . ($client['nom'] ?? '')); ?>
-                                    <option value="<?= (int) $client['id'] ?>" <?= (string) $values['client_id'] === (string) $client['id'] ? 'selected' : '' ?>>
-                                        <?= $escape($clientName !== '' ? $clientName : $client['username']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
+                        <div
+                            class="form-group client-autocomplete"
+                            data-client-autocomplete
+                            data-search-url="/secretaire/clients/recherche"
+                            data-create-url="/secretaire/clients/partiels"
+                        >
+                            <label for="client_search">Client</label>
+                            <input
+                                type="search"
+                                id="client_search"
+                                name="client_label"
+                                value="<?= $escape($values['client_label']) ?>"
+                                data-client-input
+                                autocomplete="off"
+                                maxlength="150"
+                                placeholder="Rechercher un client par nom complet"
+                                required
+                            >
+                            <input type="hidden" name="client_key" value="<?= $escape($values['client_key']) ?>" data-client-key>
+                            <div class="client-autocomplete-results" data-client-results role="listbox" aria-label="Suggestions de clients" hidden></div>
+                            <p class="client-autocomplete-status" data-client-status aria-live="polite">
+                                <?php if (!empty($values['client_key'])): ?>Client sélectionné.<?php else: ?>Saisissez au moins deux caractères.<?php endif; ?>
+                            </p>
+                            <button class="btn btn-secondary btn-small" type="button" data-create-client hidden>Ajouter comme nouveau client non connecté</button>
                         </div>
 
                         <fieldset class="invoice-service-list">

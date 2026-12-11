@@ -23,6 +23,13 @@ CREATE TABLE user (
     FOREIGN KEY (role_id) REFERENCES role(id)
 );
 
+-- Clients non connectés enregistrés au moment de la facturation
+CREATE TABLE client_partielle (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    full_name TEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- 3. Table des services
 CREATE TABLE service (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -70,12 +77,18 @@ CREATE TABLE appointment (
 CREATE TABLE invoice (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     reference TEXT NOT NULL UNIQUE,
-    client_id INTEGER NOT NULL,
+    client_id INTEGER,
+    client_partielle_id INTEGER,
     invoice_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     total_amount NUMERIC NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'impayee',
 
-    FOREIGN KEY (client_id) REFERENCES user(id)
+    CHECK (
+        (client_id IS NOT NULL AND client_partielle_id IS NULL)
+        OR (client_id IS NULL AND client_partielle_id IS NOT NULL)
+    ),
+    FOREIGN KEY (client_id) REFERENCES user(id),
+    FOREIGN KEY (client_partielle_id) REFERENCES client_partielle(id)
 );
 
 -- 7. Détails des factures
@@ -83,13 +96,19 @@ CREATE TABLE invoice_detail (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     invoice_id INTEGER NOT NULL,
     service_id INTEGER NOT NULL,
+    appointment_id INTEGER,
     quantity INTEGER NOT NULL DEFAULT 1,
     unit_price NUMERIC NOT NULL,
     subtotal NUMERIC NOT NULL,
 
     FOREIGN KEY (invoice_id) REFERENCES invoice(id),
-    FOREIGN KEY (service_id) REFERENCES service(id)
+    FOREIGN KEY (service_id) REFERENCES service(id),
+    FOREIGN KEY (appointment_id) REFERENCES appointment(id)
 );
+
+CREATE UNIQUE INDEX invoice_detail_appointment_unique
+    ON invoice_detail(appointment_id)
+    WHERE appointment_id IS NOT NULL;
 
 -- 8. Paiements
 CREATE TABLE payment_mere (

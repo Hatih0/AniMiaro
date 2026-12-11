@@ -132,4 +132,8 @@ La suppression d'un service est bloquée s'il figure dans un rendez-vous ou une 
 
 ## Facturation
 
-L'espace secrétaire (`/secretaire/factures`) permet de créer une facture pour un client à partir d'un ou plusieurs services, d'enregistrer un paiement partiel ou complet et de filtrer les factures par période, client et état de paiement. Le tableau de bord admin affiche le CA encaissé et le solde restant à payer ; `/admin/factures` donne accès à la liste filtrable des factures.
+Après mise à jour d'une base existante, exécuter `php app/scripts/migrate_partial_clients_and_appointment_invoices.php` pour ajouter les clients non connectés et le lien de facturation des rendez-vous. La migration conserve les factures et peut être relancée sans risque.
+
+L'espace secrétaire (`/secretaire/factures`) permet de créer une facture à partir d'un client connecté ou d'un client non connecté ajouté par son nom complet. La recherche de clients propose des suggestions dynamiques. La secrétaire peut enregistrer des paiements partiels ou complets et filtrer les factures par période, client et état de paiement.
+
+Le menu `/secretaire/rendez-vous-a-facturer` liste les rendez-vous terminés non encore facturés. Une facture reprend le client et le service du rendez-vous, et un rendez-vous ne peut être facturé qu'une seule fois. Le tableau de bord admin affiche le CA encaissé et le solde restant à payer ; `/admin/factures` donne accès à la liste filtrable des factures.

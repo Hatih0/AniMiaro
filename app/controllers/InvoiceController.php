@@ -41,7 +41,8 @@ class InvoiceController
         }
 
         $this->renderCreateForm([
-            'client_id' => '',
+            'client_key' => '',
+            'client_label' => '',
             'service_ids' => [],
             'quantities' => [],
             'invalid_service_selection' => false,
@@ -60,9 +61,9 @@ class InvoiceController
             return;
         }
 
-        $clientId = $this->positiveInteger($values['client_id']);
-        if ($clientId === null) {
-            $this->renderCreateForm($values, 'Choisissez un client valide.');
+        $client = $this->parseClientKey($values['client_key']);
+        if ($client === null) {
+            $this->renderCreateForm($values, 'Recherchez puis sélectionnez un client, ou créez un nouveau client non connecté.');
             return;
         }
         if ($values['invalid_service_selection']) {
@@ -85,13 +86,83 @@ class InvoiceController
             $quantities[$serviceId] = $quantity;
         }
 
-        $invoiceId = $this->invoiceModel->createInvoice($clientId, $quantities);
+        $invoiceId = $this->invoiceModel->createInvoice($client['type'], $client['id'], $quantities);
         if ($invoiceId === null) {
             $this->renderCreateForm($values, 'Le client ou un service sélectionné n’est plus disponible. Vérifiez le formulaire.');
             return;
         }
 
         $_SESSION['success_message'] = 'La facture a été créée.';
+        $this->app->redirect('/secretaire/factures/' . $invoiceId . '/paiement');
+    }
+
+    public function secretaryClientSearch(): void
+    {
+        $this->searchClientsForRole('secretaire');
+    }
+
+    public function adminClientSearch(): void
+    {
+        $this->searchClientsForRole('admin');
+    }
+
+    public function createPartialClient(): void
+    {
+        if ($this->requireRole('secretaire') === null) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $this->app->json(['error' => 'Votre session a expiré. Actualisez la page et réessayez.'], 403);
+            return;
+        }
+
+        $request = $this->app->request()->data;
+        $fullName = $this->inputString($request->full_name ?? '');
+        $client = $this->invoiceModel->createPartialClient($fullName);
+        if ($client === null) {
+            $this->app->json(['error' => 'Saisissez un nom complet de 1 à 150 caractères.'], 422);
+            return;
+        }
+
+        $this->app->json($client, 201);
+    }
+
+    public function appointmentsToInvoice(): void
+    {
+        if ($this->requireRole('secretaire') === null) {
+            return;
+        }
+
+        $this->app->render('invoices/appointments', [
+            'username' => $_SESSION['username'] ?? 'Secrétaire',
+            'appointments' => $this->invoiceModel->getUnbilledAppointments(),
+            'csrfToken' => $this->getCsrfToken(),
+            'successMessage' => $this->takeFlash('success_message'),
+            'errorMessage' => $this->takeFlash('error_message'),
+        ]);
+    }
+
+    public function billAppointment($id): void
+    {
+        if ($this->requireRole('secretaire') === null) {
+            return;
+        }
+
+        $appointmentId = $this->positiveInteger($id);
+        if ($appointmentId === null || !$this->hasValidCsrfToken()) {
+            $_SESSION['error_message'] = 'Votre demande est invalide ou a expiré. Réessayez.';
+            $this->app->redirect('/secretaire/rendez-vous-a-facturer');
+            return;
+        }
+
+        $invoiceId = $this->invoiceModel->createInvoiceFromAppointment($appointmentId);
+        if ($invoiceId === null) {
+            $_SESSION['error_message'] = 'Ce rendez-vous n’est pas terminé, est déjà facturé ou n’existe plus.';
+            $this->app->redirect('/secretaire/rendez-vous-a-facturer');
+            return;
+        }
+
+        $_SESSION['success_message'] = 'La facture du rendez-vous a été créée.';
         $this->app->redirect('/secretaire/factures/' . $invoiceId . '/paiement');
     }
 
@@ -166,8 +237,8 @@ class InvoiceController
             'username' => $_SESSION['username'] ?? ($isAdmin ? 'Admin' : 'Secrétaire'),
             'isAdmin' => $isAdmin,
             'invoices' => $this->invoiceModel->getInvoices($queryFilters),
-            'clients' => $this->invoiceModel->getClients(),
             'filters' => $displayFilters,
+            'csp_nonce' => $this->app->get('csp_nonce'),
             'successMessage' => $this->takeFlash('success_message'),
             'errorMessage' => $filterError ?? $this->takeFlash('error_message'),
         ]);
@@ -177,11 +248,11 @@ class InvoiceController
     {
         $this->app->render('invoices/create', [
             'username' => $_SESSION['username'] ?? 'Secrétaire',
-            'clients' => $this->invoiceModel->getClients(),
             'services' => $this->invoiceModel->getServices(),
             'values' => $values,
             'error' => $error,
             'csrfToken' => $this->getCsrfToken(),
+            'csp_nonce' => $this->app->get('csp_nonce'),
         ]);
     }
 
@@ -191,7 +262,8 @@ class InvoiceController
         $raw = [
             'start_date' => $this->inputString($query->start_date ?? ''),
             'end_date' => $this->inputString($query->end_date ?? ''),
-            'client_id' => $this->inputString($query->client_id ?? ''),
+            'client_key' => $this->inputString($query->client_key ?? ''),
+            'client_label' => $this->inputString($query->client_label ?? ''),
             'payment_status' => $this->inputString($query->payment_status ?? 'all'),
         ];
         $displayFilters = $raw;
@@ -219,14 +291,21 @@ class InvoiceController
             unset($queryFilters['start_date'], $queryFilters['end_date']);
         }
 
-        if ($raw['client_id'] !== '') {
-            $clientId = $this->positiveInteger($raw['client_id']);
-            if ($clientId === null) {
+        if ($raw['client_key'] !== '') {
+            $client = $this->parseClientKey($raw['client_key']);
+            if ($client === null || $this->invoiceModel->getClientByKey($client['type'], $client['id']) === null) {
                 $error = 'Le filtre client est invalide.';
-                $displayFilters['client_id'] = '';
+                $displayFilters['client_key'] = '';
+                $displayFilters['client_label'] = '';
             } else {
-                $queryFilters['client_id'] = $clientId;
+                $queryFilters['client_id'] = $client['id'];
+                $queryFilters['client_type'] = $client['type'];
+                $displayFilters['client_label'] = $this->invoiceModel->getClientByKey($client['type'], $client['id'])['full_name'];
             }
+        } elseif ($raw['client_label'] !== '') {
+            $error = 'Choisissez un client dans les suggestions de recherche.';
+            $displayFilters['client_key'] = '';
+            $displayFilters['client_label'] = '';
         }
 
         if (!in_array($raw['payment_status'], ['all', 'paid', 'unpaid'], true)) {
@@ -267,11 +346,41 @@ class InvoiceController
         }
 
         return [
-            'client_id' => $this->inputString($request->client_id ?? ''),
+            'client_key' => $this->inputString($request->client_key ?? ''),
+            'client_label' => $this->inputString($request->client_label ?? ''),
             'service_ids' => array_values(array_unique($serviceIds)),
             'quantities' => $quantities,
             'invalid_service_selection' => $invalidServiceSelection,
         ];
+    }
+
+    private function searchClientsForRole(string $role): void
+    {
+        if ($this->requireRole($role) === null) {
+            return;
+        }
+
+        $query = $this->inputString($this->app->request()->query->q ?? '');
+        if (strlen($query) < 2) {
+            $this->app->json([]);
+            return;
+        }
+
+        $this->app->json($this->invoiceModel->searchClients($query));
+    }
+
+    private function parseClientKey(string $clientKey): ?array
+    {
+        if (!preg_match('/^(account|partial):([1-9][0-9]*)$/', $clientKey, $matches)) {
+            return null;
+        }
+
+        $clientId = filter_var($matches[2], FILTER_VALIDATE_INT);
+        if ($clientId === false || $clientId < 1) {
+            return null;
+        }
+
+        return ['type' => $matches[1], 'id' => $clientId];
     }
 
     private function requireRole(string $role): ?int

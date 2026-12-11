@@ -14,6 +14,7 @@ $statusLabels = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Factures — AniMiaro</title>
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/client-autocomplete.js" nonce="<?= $escape($csp_nonce ?? '') ?>" defer></script>
 </head>
 <body>
     <div class="dashboard-container">
@@ -50,17 +51,24 @@ $statusLabels = [
                         <label for="end_date">Au</label>
                         <input type="date" id="end_date" name="end_date" value="<?= $escape($filters['end_date']) ?>">
                     </div>
-                    <div class="form-group">
-                        <label for="client_id">Client</label>
-                        <select id="client_id" name="client_id">
-                            <option value="">Tous les clients</option>
-                            <?php foreach ($clients as $client): ?>
-                                <?php $clientName = trim(($client['prenom'] ?? '') . ' ' . ($client['nom'] ?? '')); ?>
-                                <option value="<?= (int) $client['id'] ?>" <?= (string) $filters['client_id'] === (string) $client['id'] ? 'selected' : '' ?>>
-                                    <?= $escape($clientName !== '' ? $clientName : $client['username']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                    <div
+                        class="form-group client-autocomplete"
+                        data-client-autocomplete
+                        data-search-url="<?= $isAdmin ? '/admin/clients/recherche' : '/secretaire/clients/recherche' ?>"
+                    >
+                        <label for="client_search">Client</label>
+                        <input
+                            type="search"
+                            id="client_search"
+                            name="client_label"
+                            value="<?= $escape($filters['client_label']) ?>"
+                            data-client-input
+                            autocomplete="off"
+                            placeholder="Tous les clients"
+                        >
+                        <input type="hidden" name="client_key" value="<?= $escape($filters['client_key']) ?>" data-client-key>
+                        <div class="client-autocomplete-results" data-client-results role="listbox" aria-label="Suggestions de clients" hidden></div>
+                        <p class="client-autocomplete-status" data-client-status aria-live="polite"></p>
                     </div>
                     <div class="form-group">
                         <label for="payment_status">Paiement</label>

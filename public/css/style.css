@@ -1050,6 +1050,57 @@ textarea:focus {
     min-height: 48px;
 }
 
+.client-autocomplete {
+    position: relative;
+}
+
+.client-autocomplete-results {
+    position: absolute;
+    z-index: 20;
+    top: 100%;
+    right: 0;
+    left: 0;
+    max-height: 260px;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #d0d5dd;
+    border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+}
+
+.client-autocomplete-option {
+    display: block;
+    width: 100%;
+    padding: 11px 14px;
+    border: 0;
+    border-bottom: 1px solid #eee;
+    background: white;
+    color: #344054;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.client-autocomplete-option:hover,
+.client-autocomplete-option:focus {
+    background: #f1f5ff;
+    outline: none;
+}
+
+.client-autocomplete-status {
+    min-height: 1.5em;
+    color: #667085;
+    font-size: 0.88rem;
+}
+
+.client-autocomplete [data-create-client] {
+    margin-top: 6px;
+}
+
+.client-autocomplete [data-create-client][hidden] {
+    display: none;
+}
+
 @media (max-width: 700px) {
     .invoice-service-option {
         align-items: flex-start;

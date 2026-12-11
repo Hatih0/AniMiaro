@@ -14,4 +14,5 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
 <nav class="admin-nav" aria-label="Navigation secrétaire">
     <a href="/secretaire/factures">Factures</a>
     <a href="/secretaire/factures/ajouter">Créer une facture</a>
+    <a href="/secretaire/rendez-vous-a-facturer">Facturer les rendez-vous</a>
 </nav>

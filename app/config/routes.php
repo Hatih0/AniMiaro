@@ -62,9 +62,14 @@ $router->group('', function(Router $router) use ($app) {
     // Facturation : gestion par le secrétariat et consultation par l'administration
     $invoiceController = new InvoiceController($app);
     $router->get('/admin/factures', [$invoiceController, 'adminIndex']);
+    $router->get('/admin/clients/recherche', [$invoiceController, 'adminClientSearch']);
     $router->get('/secretaire/factures', [$invoiceController, 'secretaryIndex']);
     $router->get('/secretaire/factures/ajouter', [$invoiceController, 'create']);
     $router->post('/secretaire/factures/ajouter', [$invoiceController, 'store']);
+    $router->get('/secretaire/clients/recherche', [$invoiceController, 'secretaryClientSearch']);
+    $router->post('/secretaire/clients/partiels', [$invoiceController, 'createPartialClient']);
+    $router->get('/secretaire/rendez-vous-a-facturer', [$invoiceController, 'appointmentsToInvoice']);
+    $router->post('/secretaire/rendez-vous/@id:[0-9]+/facturer', [$invoiceController, 'billAppointment']);
     $router->get('/secretaire/factures/@id:[0-9]+/paiement', [$invoiceController, 'paymentForm']);
     $router->post('/secretaire/factures/@id:[0-9]+/paiement', [$invoiceController, 'recordPayment']);
 
