@@ -94,7 +94,7 @@ $statusLabels = [
                                     <th>Référence</th>
                                     <th>Date</th>
                                     <th>Client</th>
-                                    <th>Services</th>
+                                    <th>Articles</th>
                                     <th>Total</th>
                                     <th>Payé</th>
                                     <th>Reste à payer</th>

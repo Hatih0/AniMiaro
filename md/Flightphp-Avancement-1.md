@@ -28,8 +28,8 @@
 | 3 | Premier « Hello » avec Flight                       | Terminé | 08/12/2026  |
 | 4 | Cahier des charges lu et note de recherche commencée | Terminé | 08/12/2026  |
 | 5 | Modèle de données et base SQLite                    | Terminé | 08/12/2026  |
-| 6 | Première entité de bout en bout (clients)           | En cours | …          |
-| 7 | Authentification et rôles                            | À faire | …          |
+| 6 | Première entité de bout en bout (clients)           | Terminé | 08/12/2026  |
+| 7 | Authentification et rôles                            | Terminé | 08/12/2026  |
 | 8 | Maquettes et retours visuels                          | À faire | …          |
 | 9 | Jalon de fin de séance                               | À faire | …          |
 
@@ -145,14 +145,13 @@ on a utiliser l architecture MVC (Model,View,Controller) qui est vraiment adapte
 
 ## Étape 8 : Maquettes et retours visuels
 
-* \[ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
+* [ok] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 * \[ok] Messages de succès et d'erreur présents
 * \[ok] État « liste vide » présent
-* \[ ] Indicateur de chargement ou retour après une action
+* \[ok] Indicateur de chargement ou retour après une action
 
 **Décisions de design prises (couleurs, polices, composants) :** …
 
-\---
 
 ## Étape 9 : Jalon de fin de séance
 

@@ -50,7 +50,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
             <div class="storefront-section-heading">
                 <span class="storefront-section-kicker">Prenons soin d’eux</span>
                 <h2 id="storefront-shop-title">Choisissez une catégorie</h2>
-                <p>Découvrez notre accompagnement vétérinaire et les nouveautés à venir chez AniMiaro.</p>
+                <p>Découvrez nos soins vétérinaires et une sélection de produits pour vos compagnons.</p>
             </div>
 
             <div class="storefront-categories" role="group" aria-label="Catégories de la boutique">
@@ -65,7 +65,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                     <span class="storefront-category-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4.5 8.75 7.5 4.5 7.5-4.5M12 13.25V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
                     </span>
-                    <span class="storefront-category-copy"><strong>Produits</strong><small>Bientôt disponibles</small></span>
+                    <span class="storefront-category-copy"><strong>Produits</strong><small>La sélection AniMiaro</small></span>
                     <span class="storefront-category-arrow" aria-hidden="true">↗</span>
                 </button>
             </div>
@@ -146,15 +146,123 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                 </section>
 
                 <section class="storefront-category-panel storefront-products-panel" data-storefront-panel="products" aria-label="Produits" hidden>
-                    <div class="storefront-coming-soon">
-                        <span class="storefront-coming-soon-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m4.5 8.75 7.5 4.5 7.5-4.5M12 13.25V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                        </span>
-                        <span class="storefront-section-kicker">La boutique AniMiaro</span>
-                        <h3>Nos produits arrivent bientôt</h3>
-                        <p>Nous préparons une sélection de produits pour prendre soin de vos compagnons. Elle sera disponible prochainement.</p>
-                        <span class="storefront-coming-soon-badge">Indisponible pour le moment</span>
+                    <div class="storefront-list-heading">
+                        <div>
+                            <span class="storefront-section-kicker">La boutique AniMiaro</span>
+                            <h3>Nos produits pour vos compagnons</h3>
+                        </div>
+                        <span class="storefront-list-count"><?= (int) $totalProducts ?> produit<?= $totalProducts === 1 ? '' : 's' ?></span>
                     </div>
+
+                    <?php
+                        $allProductsCount = array_sum(array_map('intval', array_column($productCategories, 'product_count')));
+                        $productPageUrl = static function (int $pageNumber) use ($productCategoryId): string {
+                            $query = [
+                                'store_category' => 'products',
+                                'product_page' => $pageNumber,
+                            ];
+                            if ($productCategoryId !== null) {
+                                $query['product_category'] = $productCategoryId;
+                            }
+
+                            return '/?' . http_build_query($query) . '#shop';
+                        };
+                    ?>
+                    <?php if (!empty($productCategories)): ?>
+                        <nav class="storefront-product-categories" aria-label="Filtrer les produits par catégorie">
+                            <a
+                                class="<?= $productCategoryId === null ? 'is-active' : '' ?>"
+                                href="/?<?= $escape(http_build_query(['store_category' => 'products', 'product_page' => 1])) ?>#shop"
+                                <?= $productCategoryId === null ? 'aria-current="page"' : '' ?>
+                            >
+                                Tous <span><?= (int) $allProductsCount ?></span>
+                            </a>
+                            <?php foreach ($productCategories as $category): ?>
+                                <?php $categoryId = (int) $category['id']; ?>
+                                <a
+                                    class="<?= $productCategoryId === $categoryId ? 'is-active' : '' ?>"
+                                    href="/?<?= $escape(http_build_query([
+                                        'store_category' => 'products',
+                                        'product_category' => $categoryId,
+                                        'product_page' => 1,
+                                    ])) ?>#shop"
+                                    <?= $productCategoryId === $categoryId ? 'aria-current="page"' : '' ?>
+                                >
+                                    <?= $escape($category['name']) ?> <span><?= (int) $category['product_count'] ?></span>
+                                </a>
+                            <?php endforeach; ?>
+                        </nav>
+                    <?php endif; ?>
+
+                    <?php if (!empty($products)): ?>
+                        <div class="storefront-product-grid">
+                            <?php foreach ($products as $product): ?>
+                                <?php
+                                    $productImage = !empty($product['image_path'])
+                                        ? '/images/products/' . rawurlencode(basename((string) $product['image_path']))
+                                        : null;
+                                ?>
+                                <article class="storefront-product-card">
+                                    <div class="storefront-product-visual">
+                                        <?php if ($productImage !== null): ?>
+                                            <img src="<?= $escape($productImage) ?>" alt="<?= $escape($product['name']) ?>" loading="lazy">
+                                        <?php else: ?>
+                                            <span class="storefront-product-placeholder" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m4.5 8.75 7.5 4.5 7.5-4.5M12 13.25V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                                            </span>
+                                        <?php endif; ?>
+                                        <span class="storefront-product-label"><?= $escape($product['category_name']) ?></span>
+                                    </div>
+                                    <div class="storefront-product-content">
+                                        <span class="storefront-service-tag">Pour leur bien-être</span>
+                                        <h4><?= $escape($product['name']) ?></h4>
+                                        <p><?= $escape($product['description'] ?: 'Un produit sélectionné pour le confort et la santé de votre compagnon.') ?></p>
+                                        <div class="storefront-service-footer">
+                                            <span class="storefront-service-price"><?= number_format((float) $product['price'], 0, ',', ' ') ?> <small>Ar</small></span>
+                                            <span class="storefront-product-availability">Disponible à la clinique</span>
+                                        </div>
+                                    </div>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php else: ?>
+                        <div class="storefront-empty-state">
+                            <span class="storefront-empty-mark" aria-hidden="true">+</span>
+                            <h4>Aucun produit dans cette catégorie</h4>
+                            <p>Choisissez une autre catégorie pour découvrir nos produits disponibles.</p>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if ($totalProductPages > 1): ?>
+                        <?php
+                            $productPageNumbers = array_unique(array_merge(
+                                [1],
+                                range(max(1, $currentProductPage - 2), min($totalProductPages, $currentProductPage + 2)),
+                                [$totalProductPages]
+                            ));
+                            sort($productPageNumbers);
+                        ?>
+                        <nav class="storefront-pagination" aria-label="Pagination des produits">
+                            <?php if ($currentProductPage > 1): ?>
+                                <a href="<?= $escape($productPageUrl($currentProductPage - 1)) ?>" aria-label="Page précédente">← Précédent</a>
+                            <?php endif; ?>
+                            <?php $previousProductPage = 0; ?>
+                            <?php foreach ($productPageNumbers as $productPageNumber): ?>
+                                <?php if ($previousProductPage > 0 && $productPageNumber - $previousProductPage > 1): ?>
+                                    <span class="storefront-pagination-ellipsis" aria-hidden="true">…</span>
+                                <?php endif; ?>
+                                <?php if ($productPageNumber === $currentProductPage): ?>
+                                    <span class="is-current" aria-current="page"><?= $productPageNumber ?></span>
+                                <?php else: ?>
+                                    <a href="<?= $escape($productPageUrl($productPageNumber)) ?>"><?= $productPageNumber ?></a>
+                                <?php endif; ?>
+                                <?php $previousProductPage = $productPageNumber; ?>
+                            <?php endforeach; ?>
+                            <?php if ($currentProductPage < $totalProductPages): ?>
+                                <a href="<?= $escape($productPageUrl($currentProductPage + 1)) ?>" aria-label="Page suivante">Suivant →</a>
+                            <?php endif; ?>
+                        </nav>
+                    <?php endif; ?>
                 </section>
             </div>
         </section>

@@ -45,7 +45,10 @@ class InvoiceController
             'client_label' => '',
             'service_ids' => [],
             'quantities' => [],
+            'product_ids' => [],
+            'product_quantities' => [],
             'invalid_service_selection' => false,
+            'invalid_product_selection' => false,
         ], null);
     }
 
@@ -70,25 +73,40 @@ class InvoiceController
             $this->renderCreateForm($values, 'La sélection des services est invalide. Vérifiez le formulaire.');
             return;
         }
-        if ($values['service_ids'] === []) {
-            $this->renderCreateForm($values, 'Sélectionnez au moins un service à facturer.');
+        if ($values['invalid_product_selection']) {
+            $this->renderCreateForm($values, 'La sélection des produits est invalide. Vérifiez le formulaire.');
+            return;
+        }
+        if ($values['service_ids'] === [] && $values['product_ids'] === []) {
+            $this->renderCreateForm($values, 'Sélectionnez au moins un service ou un produit à facturer.');
             return;
         }
 
-        $quantities = [];
-        foreach ($values['service_ids'] as $serviceId) {
-            $quantityValue = $values['quantities'][$serviceId] ?? '';
-            $quantity = $this->positiveInteger($quantityValue);
-            if ($quantity === null || $quantity > 1000) {
-                $this->renderCreateForm($values, 'Chaque service sélectionné doit avoir une quantité valide.');
-                return;
-            }
-            $quantities[$serviceId] = $quantity;
+        $quantities = $this->getSelectedQuantities(
+            $values['service_ids'],
+            $values['quantities']
+        );
+        if ($quantities === null) {
+            $this->renderCreateForm($values, 'Chaque service sélectionné doit avoir une quantité valide.');
+            return;
+        }
+        $productQuantities = $this->getSelectedQuantities(
+            $values['product_ids'],
+            $values['product_quantities']
+        );
+        if ($productQuantities === null) {
+            $this->renderCreateForm($values, 'Chaque produit sélectionné doit avoir une quantité valide.');
+            return;
         }
 
-        $invoiceId = $this->invoiceModel->createInvoice($client['type'], $client['id'], $quantities);
+        $invoiceId = $this->invoiceModel->createInvoice(
+            $client['type'],
+            $client['id'],
+            $quantities,
+            $productQuantities
+        );
         if ($invoiceId === null) {
-            $this->renderCreateForm($values, 'Le client ou un service sélectionné n’est plus disponible. Vérifiez le formulaire.');
+            $this->renderCreateForm($values, 'Le client ou un article sélectionné n’est plus disponible. Vérifiez le formulaire.');
             return;
         }
 
@@ -249,6 +267,7 @@ class InvoiceController
         $this->app->render('invoices/create', [
             'username' => $_SESSION['username'] ?? 'Secrétaire',
             'services' => $this->invoiceModel->getServices(),
+            'products' => $this->invoiceModel->getProducts(),
             'values' => $values,
             'error' => $error,
             'csrfToken' => $this->getCsrfToken(),
@@ -323,9 +342,14 @@ class InvoiceController
         $request = $this->app->request()->data;
         $rawServiceIds = $request->service_ids ?? [];
         $rawQuantities = $request->quantities ?? [];
+        $rawProductIds = $request->product_ids ?? [];
+        $rawProductQuantities = $request->product_quantities ?? [];
         $serviceIds = [];
         $quantities = [];
+        $productIds = [];
+        $productQuantities = [];
         $invalidServiceSelection = !is_array($rawServiceIds) && $rawServiceIds !== [];
+        $invalidProductSelection = !is_array($rawProductIds) && $rawProductIds !== [];
 
         if (is_array($rawServiceIds)) {
             foreach ($rawServiceIds as $value) {
@@ -344,14 +368,48 @@ class InvoiceController
                 }
             }
         }
+        if (is_array($rawProductIds)) {
+            foreach ($rawProductIds as $value) {
+                $productId = $this->positiveInteger($value);
+                if ($productId !== null) {
+                    $productIds[] = (string) $productId;
+                } else {
+                    $invalidProductSelection = true;
+                }
+            }
+        }
+        if (is_array($rawProductQuantities)) {
+            foreach ($rawProductQuantities as $productId => $quantity) {
+                if (is_scalar($quantity)) {
+                    $productQuantities[(string) $productId] = trim((string) $quantity);
+                }
+            }
+        }
 
         return [
             'client_key' => $this->inputString($request->client_key ?? ''),
             'client_label' => $this->inputString($request->client_label ?? ''),
             'service_ids' => array_values(array_unique($serviceIds)),
             'quantities' => $quantities,
+            'product_ids' => array_values(array_unique($productIds)),
+            'product_quantities' => $productQuantities,
             'invalid_service_selection' => $invalidServiceSelection,
+            'invalid_product_selection' => $invalidProductSelection,
         ];
+    }
+
+    private function getSelectedQuantities(array $itemIds, array $rawQuantities): ?array
+    {
+        $quantities = [];
+        foreach ($itemIds as $itemId) {
+            $quantity = $this->positiveInteger($rawQuantities[$itemId] ?? '');
+            if ($quantity === null || $quantity > 1000) {
+                return null;
+            }
+            $quantities[$itemId] = $quantity;
+        }
+
+        return $quantities;
     }
 
     private function searchClientsForRole(string $role): void

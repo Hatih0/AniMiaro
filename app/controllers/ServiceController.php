@@ -3,15 +3,18 @@
 namespace app\controllers;
 
 use app\models\ServiceModel;
+use app\models\ProductModel;
 use Flight;
 
 class ServiceController
 {
     private $serviceModel;
+    private $productModel;
 
     public function __construct()
     {
         $this->serviceModel = new ServiceModel();
+        $this->productModel = new ProductModel();
     }
 
     // Liste des services
@@ -33,8 +36,40 @@ class ServiceController
             ($page - 1) * $pageSize
         );
 
+        $productCategories = $this->productModel->getPublishedCategories();
+        $categoryIds = array_map('intval', array_column($productCategories, 'id'));
+        $requestedCategoryId = Flight::request()->query->product_category ?? null;
+        $parsedCategoryId = is_scalar($requestedCategoryId)
+            ? filter_var($requestedCategoryId, FILTER_VALIDATE_INT)
+            : false;
+        $productCategoryId = $parsedCategoryId !== false
+            && in_array((int) $parsedCategoryId, $categoryIds, true)
+            ? (int) $parsedCategoryId
+            : null;
+
+        $pageSizeProducts = 4;
+        $totalProducts = $this->productModel->countPublishedProducts($productCategoryId);
+        $totalProductPages = max(1, (int) ceil($totalProducts / $pageSizeProducts));
+        $requestedProductPage = Flight::request()->query->product_page ?? 1;
+        $productPage = is_scalar($requestedProductPage)
+            ? filter_var($requestedProductPage, FILTER_VALIDATE_INT)
+            : false;
+        $productPage = $productPage === false ? 1 : (int) $productPage;
+        $productPage = min(max(1, $productPage), $totalProductPages);
+        $products = $this->productModel->getPublishedProductsPage(
+            $pageSizeProducts,
+            ($productPage - 1) * $pageSizeProducts,
+            $productCategoryId
+        );
+
         Flight::render('services/index', [
             'services' => $services,
+            'products' => $products,
+            'productCategories' => $productCategories,
+            'totalProducts' => $totalProducts,
+            'productCategoryId' => $productCategoryId,
+            'currentProductPage' => $productPage,
+            'totalProductPages' => $totalProductPages,
             'totalServices' => $totalServices,
             'currentPage' => $page,
             'totalPages' => $totalPages,

@@ -40,6 +40,27 @@ CREATE TABLE service (
     image_path TEXT
 );
 
+-- Catégories des produits vendus par la clinique
+CREATE TABLE categorie_produit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE
+);
+
+-- Produits vendus par la clinique
+CREATE TABLE product (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    description TEXT,
+    price NUMERIC NOT NULL CHECK (price >= 0),
+    categorie_produit_id INTEGER NOT NULL,
+    image_path TEXT,
+    is_published INTEGER NOT NULL DEFAULT 1 CHECK (is_published IN (0, 1)),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (categorie_produit_id) REFERENCES categorie_produit(id)
+);
+CREATE INDEX product_category_published_idx
+    ON product(categorie_produit_id, is_published);
+
 -- 4. Table des animaux
 CREATE TABLE animal_client (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -95,20 +116,30 @@ CREATE TABLE invoice (
 CREATE TABLE invoice_detail (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     invoice_id INTEGER NOT NULL,
-    service_id INTEGER NOT NULL,
+    service_id INTEGER,
+    product_id INTEGER,
     appointment_id INTEGER,
     quantity INTEGER NOT NULL DEFAULT 1,
     unit_price NUMERIC NOT NULL,
     subtotal NUMERIC NOT NULL,
 
+    CHECK (
+        (service_id IS NOT NULL AND product_id IS NULL)
+        OR (service_id IS NULL AND product_id IS NOT NULL)
+    ),
+    CHECK (appointment_id IS NULL OR service_id IS NOT NULL),
     FOREIGN KEY (invoice_id) REFERENCES invoice(id),
     FOREIGN KEY (service_id) REFERENCES service(id),
+    FOREIGN KEY (product_id) REFERENCES product(id),
     FOREIGN KEY (appointment_id) REFERENCES appointment(id)
 );
 
 CREATE UNIQUE INDEX invoice_detail_appointment_unique
     ON invoice_detail(appointment_id)
     WHERE appointment_id IS NOT NULL;
+CREATE INDEX invoice_detail_product_idx
+    ON invoice_detail(product_id)
+    WHERE product_id IS NOT NULL;
 
 -- 8. Paiements
 CREATE TABLE payment_mere (

@@ -17,15 +17,15 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
             <section class="animal-form-card" aria-labelledby="invoice-create-title">
                 <header class="animal-form-header">
                     <h2 id="invoice-create-title">Créer une facture</h2>
-                    <p>Choisissez le client et les services facturés. Les montants sont calculés à partir des prix enregistrés.</p>
+                    <p>Choisissez le client, puis les services et produits à inclure. Les montants utilisent les prix enregistrés.</p>
                 </header>
                 <?php if (!empty($error)): ?>
                     <div class="alert alert-error" role="alert"><?= $escape($error) ?></div>
                 <?php endif; ?>
 
-                <?php if (empty($services)): ?>
+                <?php if (empty($services) && empty($products)): ?>
                     <div class="alert alert-error" role="alert">
-                        Aucun service n’est disponible.
+                        Aucun service ni produit n’est disponible.
                     </div>
                 <?php else: ?>
                     <form method="POST" action="/secretaire/factures/ajouter" class="register-form">
@@ -56,22 +56,43 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                             <button class="btn btn-secondary btn-small" type="button" data-create-client hidden>Ajouter comme nouveau client non connecté</button>
                         </div>
 
-                        <fieldset class="invoice-service-list">
-                            <legend>Services à facturer</legend>
-                            <?php foreach ($services as $service): ?>
-                                <?php $serviceId = (string) $service['id']; ?>
-                                <label class="invoice-service-option">
-                                    <span>
-                                        <input type="checkbox" name="service_ids[]" value="<?= (int) $service['id'] ?>" <?= in_array($serviceId, $values['service_ids'], true) ? 'checked' : '' ?>>
-                                        <?= $escape($service['name']) ?> — <?= number_format((float) $service['price'], 2, ',', ' ') ?> Ar
-                                    </span>
-                                    <span class="invoice-quantity">
-                                        <span>Quantité</span>
-                                        <input type="number" name="quantities[<?= (int) $service['id'] ?>]" min="1" max="1000" step="1" value="<?= $escape($values['quantities'][$serviceId] ?? '1') ?>" aria-label="Quantité de <?= $escape($service['name']) ?>">
-                                    </span>
-                                </label>
-                            <?php endforeach; ?>
-                        </fieldset>
+                        <?php if (!empty($services)): ?>
+                            <fieldset class="invoice-service-list">
+                                <legend>Services à facturer</legend>
+                                <?php foreach ($services as $service): ?>
+                                    <?php $serviceId = (string) $service['id']; ?>
+                                    <label class="invoice-service-option">
+                                        <span>
+                                            <input type="checkbox" name="service_ids[]" value="<?= (int) $service['id'] ?>" <?= in_array($serviceId, $values['service_ids'], true) ? 'checked' : '' ?>>
+                                            <?= $escape($service['name']) ?> — <?= number_format((float) $service['price'], 2, ',', ' ') ?> Ar
+                                        </span>
+                                        <span class="invoice-quantity">
+                                            <span>Quantité</span>
+                                            <input type="number" name="quantities[<?= (int) $service['id'] ?>]" min="1" max="1000" step="1" value="<?= $escape($values['quantities'][$serviceId] ?? '1') ?>" aria-label="Quantité de <?= $escape($service['name']) ?>">
+                                        </span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </fieldset>
+                        <?php endif; ?>
+
+                        <?php if (!empty($products)): ?>
+                            <fieldset class="invoice-service-list">
+                                <legend>Produits à facturer</legend>
+                                <?php foreach ($products as $product): ?>
+                                    <?php $productId = (string) $product['id']; ?>
+                                    <label class="invoice-service-option">
+                                        <span>
+                                            <input type="checkbox" name="product_ids[]" value="<?= (int) $product['id'] ?>" <?= in_array($productId, $values['product_ids'], true) ? 'checked' : '' ?>>
+                                            <?= $escape($product['name']) ?> — <?= number_format((float) $product['price'], 2, ',', ' ') ?> Ar
+                                        </span>
+                                        <span class="invoice-quantity">
+                                            <span>Quantité</span>
+                                            <input type="number" name="product_quantities[<?= (int) $product['id'] ?>]" min="1" max="1000" step="1" value="<?= $escape($values['product_quantities'][$productId] ?? '1') ?>" aria-label="Quantité de <?= $escape($product['name']) ?>">
+                                        </span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </fieldset>
+                        <?php endif; ?>
 
                         <div class="animal-form-actions">
                             <button type="submit" class="btn btn-primary">Créer la facture</button>

@@ -70,6 +70,26 @@ INSERT INTO service (id, name, description, price) VALUES
 (5, 'Analyse médicale', 'Analyses biologiques et examens', 35000),
 (6, 'Hospitalisation', 'Prise en charge et surveillance médicale', 50000);
 
+-- ============================================
+-- 3. PRODUITS
+-- Prix en Ariary (Ar)
+-- ============================================
+
+INSERT INTO categorie_produit (id, name) VALUES
+(1, 'Alimentation'),
+(2, 'Hygiène'),
+(3, 'Accessoires'),
+(4, 'Santé et bien-être'),
+(5, 'Autres');
+
+INSERT INTO product (id, name, description, price, categorie_produit_id, is_published) VALUES
+(1, 'Croquettes pour chien — 5 kg', 'Alimentation complète pour chien adulte.', 86000, 1, 1),
+(2, 'Croquettes pour chat — 2 kg', 'Alimentation équilibrée pour chat.', 48000, 1, 1),
+(3, 'Shampoing doux vétérinaire — 250 ml', 'Shampoing doux adapté aux peaux sensibles.', 22000, 2, 1),
+(4, 'Collier ajustable pour chien', 'Collier confortable et réglable pour les promenades.', 18000, 3, 1),
+(5, 'Laisse de promenade — 2 m', 'Laisse résistante pour les sorties quotidiennes.', 28000, 3, 1),
+(6, 'Complément vitamines chien et chat', 'Complément alimentaire pour soutenir la vitalité.', 35000, 4, 1);
+
 
 -- ============================================
 -- 4. ANIMAUX

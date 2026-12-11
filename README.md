@@ -136,4 +136,8 @@ Après mise à jour d'une base existante, exécuter `php app/scripts/migrate_par
 
 L'espace secrétaire (`/secretaire/factures`) permet de créer une facture à partir d'un client connecté ou d'un client non connecté ajouté par son nom complet. La recherche de clients propose des suggestions dynamiques. La secrétaire peut enregistrer des paiements partiels ou complets et filtrer les factures par période, client et état de paiement.
 
+Les produits publiés sont affichés dans la catégorie « Produits » de la vitrine, classés par catégorie et paginés par quatre. Le formulaire de création permet de facturer plusieurs services et produits sur une même facture, avec quantité et prix enregistrés pour chaque ligne. Les catégories et produits de démonstration sont insérés lors de l'initialisation de la base.
+
+Pour une base existante, exécuter `php app/scripts/migrate_products_and_invoices.php`, puis `php app/scripts/migrate_product_categories.php`. Ces migrations ajoutent les données de démonstration et catégorisent les produits déjà enregistrés, tout en conservant les lignes de facture ; elles peuvent être relancées sans risque.
+
 Le menu `/secretaire/rendez-vous-a-facturer` liste les rendez-vous terminés non encore facturés. Une facture reprend le client et le service du rendez-vous, et un rendez-vous ne peut être facturé qu'une seule fois. Le tableau de bord admin affiche le CA encaissé et le solde restant à payer ; `/admin/factures` donne accès à la liste filtrable des factures.

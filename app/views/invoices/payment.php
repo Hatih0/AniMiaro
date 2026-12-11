@@ -40,19 +40,20 @@ $paymentLabels = [
                     <h3>Détail de la facture</h3>
                     <div class="table-container">
                         <table class="data-table">
-                            <thead><tr><th>Service</th><th>Quantité</th><th>Prix unitaire</th><th>Sous-total</th></tr></thead>
+                            <thead><tr><th>Article</th><th>Type</th><th>Quantité</th><th>Prix unitaire</th><th>Sous-total</th></tr></thead>
                             <tbody>
                                 <?php foreach ($invoice['items'] as $item): ?>
                                     <tr>
-                                        <td><?= $escape($item['service_name']) ?></td>
+                                        <td><?= $escape($item['item_name']) ?></td>
+                                        <td><?= $escape($item['item_type']) ?></td>
                                         <td><?= (int) $item['quantity'] ?></td>
                                         <td><?= $formatAmount($item['unit_price']) ?></td>
                                         <td><?= $formatAmount($item['subtotal']) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
-                                <tr><th colspan="3">Total</th><th><?= $formatAmount($invoice['total_amount']) ?></th></tr>
-                                <tr><td colspan="3">Déjà payé</td><td><?= $formatAmount($invoice['paid_amount']) ?></td></tr>
-                                <tr><th colspan="3">Reste à payer</th><th><?= $formatAmount($invoice['remaining_amount']) ?></th></tr>
+                                <tr><th colspan="4">Total</th><th><?= $formatAmount($invoice['total_amount']) ?></th></tr>
+                                <tr><td colspan="4">Déjà payé</td><td><?= $formatAmount($invoice['paid_amount']) ?></td></tr>
+                                <tr><th colspan="4">Reste à payer</th><th><?= $formatAmount($invoice['remaining_amount']) ?></th></tr>
                             </tbody>
                         </table>
                     </div>

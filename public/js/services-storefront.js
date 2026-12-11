@@ -22,5 +22,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             });
         });
+
+        if (new URLSearchParams(window.location.search).get('store_category') === 'products') {
+            var productButton = document.querySelector('[data-storefront-category="products"]');
+            if (productButton) {
+                productButton.click();
+            }
+        }
     });
 });
