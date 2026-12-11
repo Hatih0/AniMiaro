@@ -6,6 +6,7 @@ use app\controllers\AdminController;
 use app\controllers\AnimalController;
 use app\controllers\AppointmentController;
 use app\controllers\InvoiceController;
+use app\controllers\ProductController;
 use app\controllers\ServiceController;
 use app\controllers\UserController;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -26,6 +27,9 @@ $router->group('', function(Router $router) use ($app) {
     $router->get('/services', [$serviceController, 'index']);
 
     $router->get('/services/@id:[0-9]+', [$serviceController, 'detail']);
+
+    $productController = new ProductController();
+    $router->get('/produits/@id:[0-9]+', [$productController, 'detail']);
 
     // Authentification
     $authController = new AuthController($app);
@@ -54,6 +58,13 @@ $router->group('', function(Router $router) use ($app) {
     $router->post('/admin/services/@id:[0-9]+/modifier', [$adminController, 'updateService']);
     $router->get('/admin/services/@id:[0-9]+/supprimer', [$adminController, 'confirmServiceDeletion']);
     $router->post('/admin/services/@id:[0-9]+/supprimer', [$adminController, 'deleteService']);
+    $router->get('/admin/produits', [$adminController, 'products']);
+    $router->get('/admin/produits/ajouter', [$adminController, 'createProduct']);
+    $router->post('/admin/produits/ajouter', [$adminController, 'storeProduct']);
+    $router->get('/admin/produits/@id:[0-9]+/modifier', [$adminController, 'editProduct']);
+    $router->post('/admin/produits/@id:[0-9]+/modifier', [$adminController, 'updateProduct']);
+    $router->get('/admin/produits/@id:[0-9]+/supprimer', [$adminController, 'confirmProductDeletion']);
+    $router->post('/admin/produits/@id:[0-9]+/supprimer', [$adminController, 'deleteProduct']);
     $router->get('/admin/veterinaires/@id:[0-9]+/supprimer', [$adminController, 'confirmVeterinarianDeletion']);
     $router->post('/admin/veterinaires/@id:[0-9]+/supprimer', [$adminController, 'deleteVeterinarian']);
     $router->get('/admin/stagiaires/@id:[0-9]+/supprimer', [$adminController, 'confirmTraineeDeletion']);

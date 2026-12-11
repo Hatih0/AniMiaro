@@ -1827,6 +1827,22 @@ button.btn-primary:hover {
     border-radius: 18px;
 }
 
+.product-detail-placeholder {
+    display: grid;
+    min-height: 280px;
+    place-items: center;
+    margin-bottom: 30px;
+    border: 1px solid var(--storefront-line);
+    border-radius: 18px;
+    background: radial-gradient(ellipse at 50% 20%, #fff 0%, #f5f2ea 76%);
+    color: var(--storefront-green);
+}
+
+.product-detail-placeholder svg {
+    width: 88px;
+    height: 88px;
+}
+
 .service-detail-kicker {
     color: var(--storefront-clay);
     font-size: 0.72rem;
@@ -1888,6 +1904,26 @@ button.btn-primary:hover {
 
 .service-detail-back:hover {
     color: var(--storefront-green-dark);
+}
+
+.product-detail-bottom {
+    align-items: center;
+}
+
+.product-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.product-detail-meta p {
+    margin: 6px 0 0;
+    color: var(--storefront-ink);
+    font-weight: 650;
+}
+
+.product-detail-availability {
+    color: var(--storefront-green) !important;
 }
 
 .theme-error-page {

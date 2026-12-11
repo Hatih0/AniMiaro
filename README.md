@@ -122,13 +122,13 @@ Après mise à jour d'une base existante, exécuter une fois `php app/scripts/mi
 
 ## Espace d'administration
 
-Un administrateur connecté accède à `/admin` pour consulter les listes de clients, vétérinaires, secrétaires, rendez-vous et services. La gestion des services permet de les ajouter, modifier et publier/dépublier ; seuls les services publiés sont montrés sur la vitrine et proposés lors d'une demande de rendez-vous.
+Un administrateur connecté accède à `/admin` pour consulter les listes de clients, vétérinaires, secrétaires, rendez-vous, services et produits. Les services et les produits peuvent être créés, modifiés et publiés/dépubliés depuis leurs pages de gestion.
 
 Pour une base existante, exécuter `php app/scripts/migrate_services_publication.php` afin d'ajouter l'état de publication des services. Les services existants sont publiés par défaut.
 
 Les photos et le rôle stagiaire utilisent aussi des migrations idempotentes pour les bases existantes : `php app/scripts/migrate_service_images.php` et `php app/scripts/migrate_trainee_role.php`. Les images JPEG, PNG et WebP (5 Mo maximum) sont stockées dans `public/images/services`. Le format est vérifié à partir du contenu réel de l'image.
 
-La suppression d'un service est bloquée s'il figure dans un rendez-vous ou une facture ; celle d'un vétérinaire est bloquée s'il a des rendez-vous assignés. Les deux opérations passent par une page de confirmation.
+La suppression d'un service est bloquée s'il figure dans un rendez-vous ou une facture ; celle d'un produit est bloquée s'il figure sur une facture. La suppression d'un vétérinaire est bloquée s'il a des rendez-vous assignés. Ces opérations passent par une page de confirmation.
 
 ## Facturation
 
@@ -136,7 +136,7 @@ Après mise à jour d'une base existante, exécuter `php app/scripts/migrate_par
 
 L'espace secrétaire (`/secretaire/factures`) permet de créer une facture à partir d'un client connecté ou d'un client non connecté ajouté par son nom complet. La recherche de clients propose des suggestions dynamiques. La secrétaire peut enregistrer des paiements partiels ou complets et filtrer les factures par période, client et état de paiement.
 
-Les produits publiés sont affichés dans la catégorie « Produits » de la vitrine, classés par catégorie et paginés par quatre. Le formulaire de création permet de facturer plusieurs services et produits sur une même facture, avec quantité et prix enregistrés pour chaque ligne. Les catégories et produits de démonstration sont insérés lors de l'initialisation de la base.
+Les produits publiés sont affichés dans la catégorie « Produits » de la vitrine, classés par catégorie et paginés par quatre. Chaque fiche produit est consultable sur `/produits/{id}`. L'administration les gère depuis `/admin/produits` : création, modification, publication et suppression après confirmation. Les photos JPEG, PNG et WebP (5 Mo maximum) sont stockées dans `public/images/products`. Le formulaire de facturation permet d'ajouter plusieurs services et produits sur une même facture, avec quantité et prix enregistrés pour chaque ligne. Les catégories et produits de démonstration sont insérés lors de l'initialisation de la base.
 
 Pour une base existante, exécuter `php app/scripts/migrate_products_and_invoices.php`, puis `php app/scripts/migrate_product_categories.php`. Ces migrations ajoutent les données de démonstration et catégorisent les produits déjà enregistrés, tout en conservant les lignes de facture ; elles peuvent être relancées sans risque.
 

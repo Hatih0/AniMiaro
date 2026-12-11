@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\AdminModel;
 use app\models\InvoiceModel;
+use app\models\ProductModel;
 use app\models\ServiceModel;
 use flight\Engine;
 
@@ -12,6 +13,7 @@ class AdminController
     private Engine $app;
     private AdminModel $adminModel;
     private InvoiceModel $invoiceModel;
+    private ProductModel $productModel;
     private ServiceModel $serviceModel;
 
     public function __construct(Engine $app)
@@ -19,6 +21,7 @@ class AdminController
         $this->app = $app;
         $this->adminModel = new AdminModel($app->db());
         $this->invoiceModel = new InvoiceModel($app->db());
+        $this->productModel = new ProductModel();
         $this->serviceModel = new ServiceModel();
     }
 
@@ -37,6 +40,7 @@ class AdminController
                 'trainees' => $this->adminModel->countUsersByRole('stagiaire'),
                 'appointments' => $this->adminModel->countAppointments(),
                 'services' => $this->adminModel->countServices(),
+                'products' => $this->productModel->countProductsForAdmin(),
             ],
             'financials' => $this->invoiceModel->getFinancialSummary(),
             'successMessage' => $this->takeFlash('success_message'),
@@ -87,6 +91,208 @@ class AdminController
             'successMessage' => $this->takeFlash('success_message'),
             'errorMessage' => $this->takeFlash('error_message'),
         ]);
+    }
+
+    public function products(): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $this->app->render('admin/products', [
+            'username' => $_SESSION['username'] ?? 'Admin',
+            'products' => $this->productModel->getAllProductsForAdmin(),
+            'successMessage' => $this->takeFlash('success_message'),
+            'errorMessage' => $this->takeFlash('error_message'),
+        ]);
+    }
+
+    public function createProduct(): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $this->renderProductForm(false, null, $this->emptyProductValues(), null);
+    }
+
+    public function storeProduct(): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $values = $this->getSubmittedProductValues();
+        if (!$this->hasValidCsrfToken()) {
+            $this->renderProductForm(false, null, $values, 'Votre session a expiré. Veuillez réessayer.');
+            return;
+        }
+
+        $error = $this->validateProductValues($values);
+        if ($error !== null) {
+            $this->renderProductForm(false, null, $values, $error);
+            return;
+        }
+
+        $upload = $this->inspectProductImageUpload();
+        if ($upload['error'] !== null) {
+            $this->renderProductForm(false, null, $values, $upload['error']);
+            return;
+        }
+
+        $imagePath = $upload['file'] === null ? null : $this->storeProductImage($upload['file']);
+        $productData = $this->toProductData($values);
+        $productData['image_path'] = $imagePath;
+        try {
+            $this->productModel->createProduct($productData);
+        } catch (\Throwable $exception) {
+            $this->removeProductImage($imagePath);
+            throw $exception;
+        }
+
+        $_SESSION['success_message'] = 'Le produit a été ajouté.';
+        $this->app->redirect('/admin/produits');
+    }
+
+    public function editProduct($id): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $productId = (int) $id;
+        $product = $this->productModel->getProductByIdForAdmin($productId);
+        if ($product === null) {
+            $_SESSION['error_message'] = 'Produit introuvable.';
+            $this->app->redirect('/admin/produits');
+            return;
+        }
+
+        $this->renderProductForm(true, $productId, $this->productToValues($product), null);
+    }
+
+    public function updateProduct($id): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $productId = (int) $id;
+        $product = $this->productModel->getProductByIdForAdmin($productId);
+        if ($product === null) {
+            $_SESSION['error_message'] = 'Produit introuvable.';
+            $this->app->redirect('/admin/produits');
+            return;
+        }
+
+        $values = $this->getSubmittedProductValues();
+        $values['image_path'] = $product['image_path'] ?? null;
+        if (!$this->hasValidCsrfToken()) {
+            $this->renderProductForm(true, $productId, $values, 'Votre session a expiré. Veuillez réessayer.');
+            return;
+        }
+
+        $error = $this->validateProductValues($values);
+        if ($error !== null) {
+            $this->renderProductForm(true, $productId, $values, $error);
+            return;
+        }
+
+        $upload = $this->inspectProductImageUpload();
+        if ($upload['error'] !== null) {
+            $this->renderProductForm(true, $productId, $values, $upload['error']);
+            return;
+        }
+
+        $newImagePath = $upload['file'] === null
+            ? $values['image_path']
+            : $this->storeProductImage($upload['file']);
+        $productData = $this->toProductData($values);
+        $productData['image_path'] = $newImagePath;
+
+        try {
+            $updated = $this->productModel->updateProduct($productId, $productData);
+        } catch (\Throwable $exception) {
+            if ($upload['file'] !== null) {
+                $this->removeProductImage($newImagePath);
+            }
+            throw $exception;
+        }
+
+        if (!$updated) {
+            if ($upload['file'] !== null) {
+                $this->removeProductImage($newImagePath);
+            }
+            $_SESSION['error_message'] = 'Le produit n’a pas pu être mis à jour. Veuillez réessayer.';
+            $this->app->redirect('/admin/produits');
+            return;
+        }
+
+        $oldImageRemoved = $upload['file'] === null
+            || empty($product['image_path'])
+            || $this->removeProductImage($product['image_path']);
+        $_SESSION[$oldImageRemoved ? 'success_message' : 'error_message'] = $oldImageRemoved
+            ? 'Le produit a été mis à jour.'
+            : 'Le produit a été mis à jour, mais l’ancienne photo n’a pas pu être effacée du serveur.';
+        $this->app->redirect('/admin/produits');
+    }
+
+    public function confirmProductDeletion($id): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $productId = (int) $id;
+        $product = $this->productModel->getProductByIdForAdmin($productId);
+        if ($product === null) {
+            $_SESSION['error_message'] = 'Produit introuvable.';
+            $this->app->redirect('/admin/produits');
+            return;
+        }
+
+        $this->app->render('admin/confirm-delete-product', [
+            'username' => $_SESSION['username'] ?? 'Admin',
+            'product' => $product,
+            'hasReferences' => $this->productModel->hasReferences($productId),
+            'csrfToken' => $this->getCsrfToken(),
+        ]);
+    }
+
+    public function deleteProduct($id): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+
+        $productId = (int) $id;
+        $product = $this->productModel->getProductByIdForAdmin($productId);
+        if ($product === null) {
+            $_SESSION['error_message'] = 'Produit introuvable.';
+            $this->app->redirect('/admin/produits');
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['error_message'] = 'La confirmation a expiré. Veuillez réessayer.';
+            $this->app->redirect('/admin/produits');
+            return;
+        }
+        if ($this->productModel->hasReferences($productId)) {
+            $_SESSION['error_message'] = 'Ce produit est utilisé dans des factures et ne peut pas être supprimé afin de préserver l’historique.';
+            $this->app->redirect('/admin/produits');
+            return;
+        }
+        if (!$this->productModel->deleteIfUnused($productId)) {
+            $_SESSION['error_message'] = 'Le produit n’a pas pu être supprimé. Veuillez réessayer.';
+            $this->app->redirect('/admin/produits');
+            return;
+        }
+
+        $imageRemoved = $this->removeProductImage($product['image_path'] ?? null);
+        $_SESSION[$imageRemoved ? 'success_message' : 'error_message'] = $imageRemoved
+            ? 'Le produit a été supprimé.'
+            : 'Le produit a été supprimé, mais sa photo n’a pas pu être effacée du serveur.';
+        $this->app->redirect('/admin/produits');
     }
 
     public function createService(): void
@@ -297,6 +503,85 @@ class AdminController
         $this->deleteStaff((int) $id, 'stagiaire', 'Stagiaire', '/admin/stagiaires');
     }
 
+    private function inspectProductImageUpload(): array
+    {
+        if (!isset($_FILES['product_image'])) {
+            return ['file' => null, 'error' => null];
+        }
+
+        $file = $_FILES['product_image'];
+        if (!is_array($file) || !isset($file['error'], $file['tmp_name'], $file['size'])) {
+            return ['file' => null, 'error' => 'Le fichier envoyé est invalide.'];
+        }
+        if ($file['error'] === UPLOAD_ERR_NO_FILE) {
+            return ['file' => null, 'error' => null];
+        }
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            return ['file' => null, 'error' => 'Le téléversement de la photo a échoué. Vérifiez la taille du fichier.'];
+        }
+        if (!is_string($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
+            return ['file' => null, 'error' => 'Le fichier envoyé n’est pas une image valide.'];
+        }
+        if ((int) $file['size'] < 1 || (int) $file['size'] > 5 * 1024 * 1024) {
+            return ['file' => null, 'error' => 'La photo doit peser moins de 5 Mo.'];
+        }
+
+        $imageInfo = @getimagesize($file['tmp_name']);
+        $mimeType = is_array($imageInfo) ? ($imageInfo['mime'] ?? null) : null;
+        $extensions = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+        ];
+        if (
+            !is_string($mimeType)
+            || !isset($extensions[$mimeType])
+            || $imageInfo === false
+            || $imageInfo[0] > 8000
+            || $imageInfo[1] > 8000
+            || $imageInfo[0] * $imageInfo[1] > 40000000
+        ) {
+            return ['file' => null, 'error' => 'La photo doit être au format JPEG, PNG ou WebP.'];
+        }
+
+        return [
+            'file' => [
+                'tmp_name' => $file['tmp_name'],
+                'extension' => $extensions[$mimeType],
+            ],
+            'error' => null,
+        ];
+    }
+
+    private function storeProductImage(array $file): string
+    {
+        $directory = dirname(__DIR__, 2) . '/public/images/products';
+        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+            throw new \RuntimeException('Impossible de créer le dossier des photos de produits.');
+        }
+
+        $fileName = bin2hex(random_bytes(16)) . '.' . $file['extension'];
+        if (!move_uploaded_file($file['tmp_name'], $directory . '/' . $fileName)) {
+            throw new \RuntimeException('Impossible d’enregistrer la photo du produit.');
+        }
+
+        return $fileName;
+    }
+
+    private function removeProductImage(?string $fileName): bool
+    {
+        if ($fileName === null || $fileName === '') {
+            return true;
+        }
+        if (!preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/D', $fileName)) {
+            return false;
+        }
+
+        $path = dirname(__DIR__, 2) . '/public/images/products/' . $fileName;
+
+        return !is_file($path) || unlink($path);
+    }
+
     private function inspectServiceImageUpload(): array
     {
         if (!isset($_FILES['service_image'])) {
@@ -466,6 +751,94 @@ class AdminController
         }
 
         return $userId;
+    }
+
+    private function getSubmittedProductValues(): array
+    {
+        $request = $this->app->request()->data;
+        $published = $request->is_published ?? '';
+
+        return [
+            'name' => $this->inputString($request->name ?? ''),
+            'description' => $this->inputString($request->description ?? ''),
+            'price' => $this->inputString($request->price ?? ''),
+            'category_id' => $this->inputString($request->category_id ?? ''),
+            'is_published' => is_scalar($published) && (string) $published === '1' ? '1' : '0',
+        ];
+    }
+
+    private function validateProductValues(array $values): ?string
+    {
+        if ($values['name'] === '') {
+            return 'Le nom du produit est obligatoire.';
+        }
+        if (strlen($values['name']) > 100 || strlen($values['description']) > 2000) {
+            return 'Le nom ou la description dépasse la longueur autorisée.';
+        }
+        if ($values['price'] === '' || !is_numeric($values['price']) || !is_finite((float) $values['price']) || (float) $values['price'] < 0) {
+            return 'Le prix doit être un nombre positif ou nul.';
+        }
+
+        $categoryId = filter_var($values['category_id'], FILTER_VALIDATE_INT);
+        $categories = $this->productModel->getCategories();
+        $categoryIds = array_map(static function (array $category): int {
+            return (int) $category['id'];
+        }, $categories);
+        if ($categoryId === false || !in_array($categoryId, $categoryIds, true)) {
+            return 'Veuillez choisir une catégorie valide.';
+        }
+
+        return null;
+    }
+
+    private function toProductData(array $values): array
+    {
+        return [
+            'name' => $values['name'],
+            'description' => $values['description'] === '' ? null : $values['description'],
+            'price' => (float) $values['price'],
+            'categorie_produit_id' => (int) $values['category_id'],
+            'is_published' => (int) $values['is_published'],
+        ];
+    }
+
+    private function emptyProductValues(): array
+    {
+        $categories = $this->productModel->getCategories();
+
+        return [
+            'name' => '',
+            'description' => '',
+            'price' => '',
+            'category_id' => isset($categories[0]['id']) ? (string) $categories[0]['id'] : '',
+            'is_published' => '1',
+        ];
+    }
+
+    private function productToValues(array $product): array
+    {
+        return [
+            'name' => (string) $product['name'],
+            'description' => (string) ($product['description'] ?? ''),
+            'price' => (string) $product['price'],
+            'category_id' => (string) $product['categorie_produit_id'],
+            'is_published' => (string) $product['is_published'],
+            'image_path' => $product['image_path'] ?? null,
+        ];
+    }
+
+    private function renderProductForm(bool $isEditing, ?int $productId, array $values, ?string $error): void
+    {
+        $this->app->render('admin/product-form', [
+            'username' => $_SESSION['username'] ?? 'Admin',
+            'isEditing' => $isEditing,
+            'productId' => $productId,
+            'values' => $values,
+            'categories' => $this->productModel->getCategories(),
+            'error' => $error,
+            'csrfToken' => $this->getCsrfToken(),
+            'imagePath' => $values['image_path'] ?? null,
+        ]);
     }
 
     private function getSubmittedServiceValues(): array

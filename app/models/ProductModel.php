@@ -7,6 +7,118 @@ use PDO;
 
 class ProductModel
 {
+    public function countProductsForAdmin(): int
+    {
+        $result = Flight::db()
+            ->runQuery('SELECT COUNT(*) AS count FROM product')
+            ->fetch(PDO::FETCH_ASSOC);
+
+        return (int) $result['count'];
+    }
+
+    public function getAllProductsForAdmin(): array
+    {
+        return Flight::db()
+            ->runQuery(
+                'SELECT p.id, p.name, p.description, p.price, p.image_path, p.is_published,
+                        c.name AS category_name
+                 FROM product p
+                 JOIN categorie_produit c ON c.id = p.categorie_produit_id
+                 ORDER BY p.id DESC'
+            )
+            ->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getCategories(): array
+    {
+        return Flight::db()
+            ->runQuery('SELECT id, name FROM categorie_produit ORDER BY name')
+            ->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getProductByIdForAdmin(int $productId): ?array
+    {
+        $product = Flight::db()
+            ->runQuery('SELECT * FROM product WHERE id = ?', [$productId])
+            ->fetch(PDO::FETCH_ASSOC);
+
+        return $product ?: null;
+    }
+
+    public function createProduct(array $product): void
+    {
+        Flight::db()->runQuery(
+            'INSERT INTO product (name, description, price, categorie_produit_id, image_path, is_published)
+             VALUES (?, ?, ?, ?, ?, ?)',
+            [
+                $product['name'],
+                $product['description'],
+                $product['price'],
+                $product['categorie_produit_id'],
+                $product['image_path'],
+                $product['is_published'],
+            ]
+        );
+    }
+
+    public function updateProduct(int $productId, array $product): bool
+    {
+        $statement = Flight::db()->runQuery(
+            'UPDATE product
+             SET name = ?, description = ?, price = ?, categorie_produit_id = ?, image_path = ?, is_published = ?
+             WHERE id = ?',
+            [
+                $product['name'],
+                $product['description'],
+                $product['price'],
+                $product['categorie_produit_id'],
+                $product['image_path'],
+                $product['is_published'],
+                $productId,
+            ]
+        );
+
+        return $statement->rowCount() > 0 || $this->getProductByIdForAdmin($productId) !== null;
+    }
+
+    public function hasReferences(int $productId): bool
+    {
+        $statement = Flight::db()->runQuery(
+            'SELECT 1 FROM invoice_detail WHERE product_id = ? LIMIT 1',
+            [$productId]
+        );
+
+        return (bool) $statement->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function deleteIfUnused(int $productId): bool
+    {
+        $statement = Flight::db()->runQuery(
+            'DELETE FROM product
+             WHERE id = ?
+               AND NOT EXISTS (SELECT 1 FROM invoice_detail WHERE product_id = product.id)',
+            [$productId]
+        );
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function getPublishedProductById(int $productId): ?array
+    {
+        $product = Flight::db()
+            ->runQuery(
+                'SELECT p.id, p.name, p.description, p.price, p.image_path,
+                        c.id AS category_id, c.name AS category_name
+                 FROM product p
+                 JOIN categorie_produit c ON c.id = p.categorie_produit_id
+                 WHERE p.id = ? AND p.is_published = 1',
+                [$productId]
+            )
+            ->fetch(PDO::FETCH_ASSOC);
+
+        return $product ?: null;
+    }
+
     public function getPublishedCategories(): array
     {
         return Flight::db()

@@ -477,11 +477,19 @@
 }
 
 .storefront-product-card {
+    display: block;
     overflow: hidden;
     border: 1px solid #ebe7df;
     border-radius: 17px;
     background: #fff;
+    color: inherit;
+    text-decoration: none;
     transition: transform 240ms ease, box-shadow 240ms ease, border-color 240ms ease;
+}
+
+.storefront-product-card:focus-visible {
+    outline: 3px solid rgba(85, 121, 103, 0.55);
+    outline-offset: 3px;
 }
 
 .storefront-product-card:hover {
@@ -565,10 +573,20 @@
     -webkit-line-clamp: 3;
 }
 
-.storefront-product-availability {
-    color: var(--storefront-muted);
-    font-size: 0.68rem;
-    font-weight: 650;
+.storefront-product-link {
+    color: var(--storefront-green);
+    font-size: 0.72rem;
+    font-weight: 750;
+}
+
+.storefront-product-link b {
+    display: inline-block;
+    margin-left: 3px;
+    transition: transform 180ms ease;
+}
+
+.storefront-product-card:hover .storefront-product-link b {
+    transform: translateX(3px);
 }
 
 .storefront-service-card {

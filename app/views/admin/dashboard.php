@@ -8,6 +8,7 @@ $sections = [
     ['label' => 'Stagiaires', 'count' => $counts['trainees'], 'url' => '/admin/stagiaires'],
     ['label' => 'Rendez-vous', 'count' => $counts['appointments'], 'url' => '/admin/rendez-vous'],
     ['label' => 'Services', 'count' => $counts['services'], 'url' => '/admin/services'],
+    ['label' => 'Produits', 'count' => $counts['products'], 'url' => '/admin/produits'],
 ];
 ?>
 <!DOCTYPE html>
@@ -53,7 +54,7 @@ $sections = [
                 </section>
                 <section class="admin-welcome">
                     <h3>Gestion de la clinique</h3>
-                    <p>Consultez les comptes et les rendez-vous, et gérez les services affichés sur la vitrine.</p>
+                    <p>Consultez les comptes et les rendez-vous, et gérez les services et produits de la clinique.</p>
                 </section>
             </div>
         </main>

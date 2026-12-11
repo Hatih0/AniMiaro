@@ -167,6 +167,14 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
 
                             return '/?' . http_build_query($query) . '#shop';
                         };
+                        $productDetailUrl = static function (int $productId) use ($productCategoryId, $currentProductPage): string {
+                            $query = ['product_page' => $currentProductPage];
+                            if ($productCategoryId !== null) {
+                                $query['product_category'] = $productCategoryId;
+                            }
+
+                            return '/produits/' . $productId . '?' . http_build_query($query);
+                        };
                     ?>
                     <?php if (!empty($productCategories)): ?>
                         <nav class="storefront-product-categories" aria-label="Filtrer les produits par catégorie">
@@ -202,7 +210,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                         ? '/images/products/' . rawurlencode(basename((string) $product['image_path']))
                                         : null;
                                 ?>
-                                <article class="storefront-product-card">
+                                <a class="storefront-product-card" href="<?= $escape($productDetailUrl((int) $product['id'])) ?>">
                                     <div class="storefront-product-visual">
                                         <?php if ($productImage !== null): ?>
                                             <img src="<?= $escape($productImage) ?>" alt="<?= $escape($product['name']) ?>" loading="lazy">
@@ -219,10 +227,10 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                         <p><?= $escape($product['description'] ?: 'Un produit sélectionné pour le confort et la santé de votre compagnon.') ?></p>
                                         <div class="storefront-service-footer">
                                             <span class="storefront-service-price"><?= number_format((float) $product['price'], 0, ',', ' ') ?> <small>Ar</small></span>
-                                            <span class="storefront-product-availability">Disponible à la clinique</span>
+                                            <span class="storefront-product-link">Voir le détail <b aria-hidden="true">→</b></span>
                                         </div>
                                     </div>
-                                </article>
+                                </a>
                             <?php endforeach; ?>
                         </div>
                     <?php else: ?>

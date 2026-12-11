@@ -152,13 +152,14 @@ on a utiliser l architecture MVC (Model,View,Controller) qui est vraiment adapte
 
 **Décisions de design prises (couleurs, polices, composants) :** …
 
+le police c est du serif elegant et la palete de couleur c est du Beige creme , vert foret fonce , blanc casse , vert sauge et teracotta
 
 ## Étape 9 : Jalon de fin de séance
 
-* \[ ] Dépôt Git propre, avec un historique de commits lisible
-* \[ ] `README` expliquant comment installer et lancer le projet
-* \[ ] Base SQLite créée par script
-* \[ ] Liste des clients affichée depuis la base
+* \[ok] Dépôt Git propre, avec un historique de commits lisible
+* \[ok] `README` expliquant comment installer et lancer le projet
+* \[ ok] Base SQLite créée par script
+* \[ ok] Liste des clients affichée depuis la base
 
 **Adresse du dernier commit : …**
 
@@ -168,9 +169,9 @@ on a utiliser l architecture MVC (Model,View,Controller) qui est vraiment adapte
 
 Une ligne par séance de travail.
 
-| Date | Durée | Réalisé | Reste à faire | Blocages |
-| ---- | ------ | --------- | -------------- | -------- |
-| …   | …     | …        | …             | …       |
+| Date       | Durée | Réalisé | Reste à faire | Blocages |
+| ---------- | ------ | --------- | -------------- | -------- |
+| 08/12/2026 | …     | …        | …             | …       |
 
 \---
 
