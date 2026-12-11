@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\InvoiceModel;
+use app\utils\ListQuery;
 use flight\Engine;
 
 class InvoiceController
@@ -133,9 +134,10 @@ class InvoiceController
             return;
         }
 
+        $list = ListQuery::prepare($this->invoiceModel->getUnbilledAppointments(), $_GET, ['service_name']);
         $this->app->render('invoices/appointments', [
             'username' => $_SESSION['username'] ?? 'Secrétaire',
-            'appointments' => $this->invoiceModel->getUnbilledAppointments(),
+            'appointments' => $list['rows'], 'listState' => $list['state'], 'listStatuses' => [], 'listCategories' => $list['categories'], 'listHasDate' => $list['hasDate'], 'listSortOptions' => $list['sortOptions'],
             'csrfToken' => $this->getCsrfToken(),
             'successMessage' => $this->takeFlash('success_message'),
             'errorMessage' => $this->takeFlash('error_message'),
@@ -180,9 +182,16 @@ class InvoiceController
             return;
         }
 
+        $itemsList = ListQuery::prepare($invoice['items'], $_GET, ['service_name']);
+        $paymentsList = ListQuery::prepare($invoice['payments'], $_GET, ['payment_method']);
+        $invoice['items'] = $itemsList['rows'];
+        $invoice['payments'] = $paymentsList['rows'];
+
         $this->app->render('invoices/payment', [
             'username' => $_SESSION['username'] ?? 'Secrétaire',
             'invoice' => $invoice,
+            'itemList' => $itemsList,
+            'paymentList' => $paymentsList,
             'csrfToken' => $this->getCsrfToken(),
             'successMessage' => $this->takeFlash('success_message'),
             'errorMessage' => $this->takeFlash('error_message'),
@@ -233,10 +242,11 @@ class InvoiceController
     {
         [$displayFilters, $queryFilters, $filterError] = $this->readFilters();
 
+        $list = ListQuery::prepare($this->invoiceModel->getInvoices($queryFilters), $_GET, ['service_summary']);
         $this->app->render('invoices/index', [
             'username' => $_SESSION['username'] ?? ($isAdmin ? 'Admin' : 'Secrétaire'),
             'isAdmin' => $isAdmin,
-            'invoices' => $this->invoiceModel->getInvoices($queryFilters),
+            'invoices' => $list['rows'], 'listState' => $list['state'], 'listStatuses' => $list['statuses'], 'listCategories' => $list['categories'], 'listHasDate' => $list['hasDate'], 'listSortOptions' => $list['sortOptions'],
             'filters' => $displayFilters,
             'csp_nonce' => $this->app->get('csp_nonce'),
             'successMessage' => $this->takeFlash('success_message'),

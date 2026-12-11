@@ -16,7 +16,7 @@ class User
     public function findByUsername(string $username): ?array
     {
         $statement = $this->db->runQuery(
-            'SELECT u.id, u.username, u.email, u.password, u.nom, u.prenom, u.telephone, u.adresse, r.name AS type, u.created_at FROM user u JOIN role r ON r.id = u.role_id WHERE u.username = ?',
+            'SELECT u.id, u.username, u.email, u.password, u.nom, u.prenom, u.telephone, u.adresse, r.name AS type, u.created_at FROM user u JOIN role r ON r.id = u.role_id WHERE u.username = ? AND u.deleted_at IS NULL',
             [$username]
         );
         $user = $statement->fetch();
@@ -27,7 +27,7 @@ class User
     public function findById(int $id): ?array
     {
         $statement = $this->db->runQuery(
-            'SELECT u.id, u.username, u.email, r.name AS type, u.created_at FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ?',
+            'SELECT u.id, u.username, u.email, r.name AS type, u.created_at FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ? AND u.deleted_at IS NULL',
             [$id]
         );
         $user = $statement->fetch();

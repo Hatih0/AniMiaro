@@ -5,6 +5,7 @@ namespace app\controllers;
 use app\models\AdminModel;
 use app\models\InvoiceModel;
 use app\models\ServiceModel;
+use app\utils\ListQuery;
 use flight\Engine;
 
 class AdminController
@@ -45,7 +46,7 @@ class AdminController
 
     public function clients(): void
     {
-        $this->renderPeople('client', 'Liste des clients', 'clients');
+        $this->renderPeople('client', 'Liste des clients', 'clients', '/admin/clients');
     }
 
     public function veterinarians(): void
@@ -55,7 +56,7 @@ class AdminController
 
     public function secretaries(): void
     {
-        $this->renderPeople('secretaire', 'Liste des secrétaires', 'secretaires');
+        $this->renderPeople('secretaire', 'Liste des secrétaires', 'secretaires', '/admin/secretaires');
     }
 
     public function trainees(): void
@@ -69,9 +70,10 @@ class AdminController
             return;
         }
 
+        $list = ListQuery::prepare($this->adminModel->getAllAppointments(), $_GET, ['service_name']);
         $this->app->render('admin/appointments', [
             'username' => $_SESSION['username'] ?? 'Admin',
-            'appointments' => $this->adminModel->getAllAppointments(),
+            'appointments' => $list['rows'], 'listState' => $list['state'], 'listStatuses' => $list['statuses'], 'listCategories' => $list['categories'], 'listHasDate' => $list['hasDate'], 'listSortOptions' => $list['sortOptions'],
         ]);
     }
 
@@ -83,7 +85,8 @@ class AdminController
 
         $this->app->render('admin/services', [
             'username' => $_SESSION['username'] ?? 'Admin',
-            'services' => $this->serviceModel->getAllServices(),
+            'services' => ($list = ListQuery::prepare($this->serviceModel->getAllServices(), $_GET, ['is_published']))['rows'],
+            'listState' => $list['state'], 'listStatuses' => $list['statuses'], 'listCategories' => [], 'listHasDate' => $list['hasDate'], 'listSortOptions' => $list['sortOptions'],
             'successMessage' => $this->takeFlash('success_message'),
             'errorMessage' => $this->takeFlash('error_message'),
         ]);
@@ -259,27 +262,90 @@ class AdminController
             $this->app->redirect('/admin/services');
             return;
         }
-        if ($this->serviceModel->hasReferences($serviceId)) {
-            $_SESSION['error_message'] = 'Ce service est utilisé dans des rendez-vous ou des factures et ne peut pas être supprimé.';
+        $permanent = ($_POST['mode'] ?? 'archive') === 'permanent';
+        if ($permanent && $this->serviceModel->hasReferences($serviceId)) {
+            $_SESSION['error_message'] = 'Ce service est encore lié à un rendez-vous ou une facture; la suppression définitive est bloquée.';
             $this->app->redirect('/admin/services');
             return;
         }
-        if (!$this->serviceModel->deleteIfUnused($serviceId)) {
+        $success = $permanent
+            ? $this->serviceModel->deleteIfUnused($serviceId)
+            : $this->serviceModel->archive($serviceId);
+        if (!$success) {
             $_SESSION['error_message'] = 'Le service n’a pas pu être supprimé. Veuillez réessayer.';
-            $this->app->redirect('/admin/services');
-            return;
+        } elseif ($permanent) {
+            $imageRemoved = $this->removeServiceImage($service['image_path'] ?? null);
+            $_SESSION[$imageRemoved ? 'success_message' : 'error_message'] = $imageRemoved
+                ? 'Le service a été supprimé définitivement.'
+                : 'Le service a été supprimé, mais sa photo n’a pas pu être effacée du serveur.';
+        } else {
+            $_SESSION['success_message'] = 'Le service a été archivé. Vous pouvez le restaurer depuis les archives.';
         }
-
-        $imageRemoved = $this->removeServiceImage($service['image_path'] ?? null);
-        $_SESSION[$imageRemoved ? 'success_message' : 'error_message'] = $imageRemoved
-            ? 'Le service a été supprimé.'
-            : 'Le service a été supprimé, mais sa photo n’a pas pu être effacée du serveur.';
         $this->app->redirect('/admin/services');
+    }
+
+    public function archive(): void
+    {
+        if ($this->requireAdmin() === null) return;
+        $list = ListQuery::prepare($this->adminModel->getArchivedItems(), $_GET, ['category']);
+        $this->app->render('admin/archive', [
+            'username' => $_SESSION['username'] ?? 'Admin',
+            'items' => $list['rows'], 'listState' => $list['state'], 'listStatuses' => [], 'listCategories' => $list['categories'], 'listHasDate' => $list['hasDate'], 'listSortOptions' => $list['sortOptions'],
+            'successMessage' => $this->takeFlash('success_message'),
+            'errorMessage' => $this->takeFlash('error_message'),
+            'csrfToken' => $this->getCsrfToken(),
+        ]);
+    }
+
+    public function restoreArchived($entity, $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['error_message'] = 'La confirmation a expiré. Veuillez réessayer.';
+        } elseif ($this->adminModel->restoreArchivedItem((string) $entity, (int) $id)) {
+            $_SESSION['success_message'] = 'L’élément a été restauré.';
+        } else {
+            $_SESSION['error_message'] = 'La restauration a échoué.';
+        }
+        $this->app->redirect('/admin/archive');
+    }
+
+    public function permanentlyDeleteArchived($entity, $id): void
+    {
+        if ($this->requireAdmin() === null) return;
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['error_message'] = 'La confirmation a expiré. Veuillez réessayer.';
+        } elseif ($this->adminModel->permanentlyDeleteArchivedItem((string) $entity, (int) $id)) {
+            $_SESSION['success_message'] = 'L’élément a été supprimé définitivement.';
+        } else {
+            $_SESSION['error_message'] = 'Suppression définitive impossible: cet élément est encore lié à des données historiques.';
+        }
+        $this->app->redirect('/admin/archive');
     }
 
     public function confirmVeterinarianDeletion($id): void
     {
         $this->confirmStaffDeletion((int) $id, 'veterinaire', 'Vétérinaire', '/admin/veterinaires');
+    }
+
+    public function confirmClientDeletion($id): void
+    {
+        $this->confirmStaffDeletion((int) $id, 'client', 'Client', '/admin/clients');
+    }
+
+    public function deleteClient($id): void
+    {
+        $this->deleteStaff((int) $id, 'client', 'Client', '/admin/clients');
+    }
+
+    public function confirmSecretaryDeletion($id): void
+    {
+        $this->confirmStaffDeletion((int) $id, 'secretaire', 'Secrétaire', '/admin/secretaires');
+    }
+
+    public function deleteSecretary($id): void
+    {
+        $this->deleteStaff((int) $id, 'secretaire', 'Secrétaire', '/admin/secretaires');
     }
 
     public function confirmTraineeDeletion($id): void
@@ -395,6 +461,7 @@ class AdminController
             'roleLabel' => $roleLabel,
             'returnUrl' => $returnUrl,
             'hasAppointments' => $role === 'veterinaire' && $this->adminModel->hasAssignedAppointments($userId),
+            'hasReferences' => $this->adminModel->hasUserReferences($userId),
             'csrfToken' => $this->getCsrfToken(),
         ]);
     }
@@ -416,18 +483,22 @@ class AdminController
             $this->app->redirect($returnUrl);
             return;
         }
-        if ($role === 'veterinaire' && $this->adminModel->hasAssignedAppointments($userId)) {
-            $_SESSION['error_message'] = 'Ce vétérinaire a des rendez-vous associés et ne peut pas être supprimé.';
+        $permanent = ($_POST['mode'] ?? 'archive') === 'permanent';
+        if ($permanent && $this->adminModel->hasUserReferences($userId)) {
+            $_SESSION['error_message'] = 'Ce compte est associé à des données historiques; sa suppression définitive est bloquée.';
             $this->app->redirect($returnUrl);
             return;
         }
-        if (!$this->adminModel->deleteStaffByRole($userId, $role)) {
+        $deleted = $permanent
+            ? $this->adminModel->permanentlyDeleteUserByRole($userId, $role)
+            : $this->adminModel->deleteStaffByRole($userId, $role);
+        if (!$deleted) {
             $_SESSION['error_message'] = $roleLabel . ' n’a pas pu être supprimé.';
             $this->app->redirect($returnUrl);
             return;
         }
 
-        $_SESSION['success_message'] = $roleLabel . ' supprimé.';
+        $_SESSION['success_message'] = $roleLabel . ($permanent ? ' supprimé définitivement.' : ' archivé.');
         $this->app->redirect($returnUrl);
     }
 
@@ -437,9 +508,11 @@ class AdminController
             return;
         }
 
+        $rawPeople = $this->adminModel->getUsersByRole($role);
+        $list = ListQuery::prepare($rawPeople, $_GET);
         $this->app->render('admin/people', [
             'username' => $_SESSION['username'] ?? 'Admin',
-            'people' => $this->adminModel->getUsersByRole($role),
+            'people' => $list['rows'], 'listState' => $list['state'], 'listStatuses' => [], 'listCategories' => [], 'listHasDate' => $list['hasDate'], 'listSortOptions' => $list['sortOptions'],
             'title' => $title,
             'roleLabel' => $roleLabel,
             'deletionBase' => $deletionBase,

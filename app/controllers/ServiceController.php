@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\ServiceModel;
+use app\utils\ListQuery;
 use Flight;
 
 class ServiceController
@@ -17,27 +18,19 @@ class ServiceController
     // Liste des services
     public function index()
     {
-        $pageSize = 4;
-        $totalServices = $this->serviceModel->countServices();
-        $totalPages = max(1, (int) ceil($totalServices / $pageSize));
-
-        $requestedPage = Flight::request()->query->page ?? 1;
-        $page = is_scalar($requestedPage)
-            ? filter_var($requestedPage, FILTER_VALIDATE_INT)
-            : false;
-        $page = $page === false ? 1 : (int) $page;
-        $page = min(max(1, $page), $totalPages);
-
-        $services = $this->serviceModel->getServicesPage(
-            $pageSize,
-            ($page - 1) * $pageSize
-        );
+        $allServices = $this->serviceModel->getPublishedServices();
+        $list = ListQuery::prepare($allServices, $_GET);
+        $services = $list['rows'];
+        $totalServices = count($services);
+        $totalPages = 1;
+        $page = 1;
 
         Flight::render('services/index', [
             'services' => $services,
             'totalServices' => $totalServices,
             'currentPage' => $page,
             'totalPages' => $totalPages,
+            'listState' => $list['state'], 'listStatuses' => [], 'listCategories' => [],
             'currentUser' => $this->getCurrentUser(),
             'csp_nonce' => Flight::app()->get('csp_nonce'),
         ]);

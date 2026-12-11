@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\AnimalModel;
+use app\utils\ListQuery;
 use flight\Engine;
 
 class AnimalController
@@ -27,8 +28,9 @@ class AnimalController
         $errorMessage = $_SESSION['error_message'] ?? null;
         unset($_SESSION['success_message'], $_SESSION['error_message']);
 
+        $list = ListQuery::prepare($this->animalModel->getForOwner($ownerId), $_GET, ['species']);
         $this->app->render('animals/index', [
-            'animals' => $this->animalModel->getForOwner($ownerId),
+            'animals' => $list['rows'], 'listState' => $list['state'], 'listStatuses' => [], 'listCategories' => $list['categories'], 'listHasDate' => $list['hasDate'], 'listSortOptions' => $list['sortOptions'],
             'username' => $_SESSION['username'] ?? 'Client',
             'successMessage' => $successMessage,
             'errorMessage' => $errorMessage,
@@ -162,15 +164,21 @@ class AnimalController
             return;
         }
 
-        if (!$this->animalModel->deleteForOwner($animalId, $ownerId)) {
-            $_SESSION['error_message'] = $this->animalModel->hasAppointments($animalId)
-                ? 'Cet animal a des rendez-vous associés et ne peut pas être supprimé afin de préserver son historique.'
-                : 'La suppression a échoué. Veuillez réessayer.';
+        $permanent = ($_POST['mode'] ?? 'archive') === 'permanent';
+        if ($permanent && $this->animalModel->hasAppointments($animalId)) {
+            $_SESSION['error_message'] = 'Cet animal a des rendez-vous associés; sa suppression définitive est bloquée.';
             $this->app->redirect('/mes-animaux');
             return;
         }
-
-        $_SESSION['success_message'] = 'L’animal a bien été supprimé.';
+        $deleted = $permanent
+            ? $this->animalModel->permanentlyDeleteForOwner($animalId, $ownerId)
+            : $this->animalModel->deleteForOwner($animalId, $ownerId);
+        if (!$deleted) {
+            $_SESSION['error_message'] = 'La suppression a échoué. Veuillez réessayer.';
+            $this->app->redirect('/mes-animaux');
+            return;
+        }
+        $_SESSION['success_message'] = $permanent ? 'L’animal a été supprimé définitivement.' : 'L’animal a été archivé.';
         $this->app->redirect('/mes-animaux');
     }
 

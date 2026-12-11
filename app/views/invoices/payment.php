@@ -38,6 +38,7 @@ $paymentLabels = [
 
                 <section class="table-container invoice-detail">
                     <h3>Détail de la facture</h3>
+                    <?php $listState = $itemList['state']; $listStatuses = []; $listCategories = []; $listHasDate = $itemList['hasDate']; $listSortOptions = $itemList['sortOptions']; include __DIR__ . '/../partials/list-controls.php'; ?>
                     <div class="table-container">
                         <table class="data-table">
                             <thead><tr><th>Service</th><th>Quantité</th><th>Prix unitaire</th><th>Sous-total</th></tr></thead>
@@ -50,6 +51,7 @@ $paymentLabels = [
                                         <td><?= $formatAmount($item['subtotal']) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
+                                <?php if (!$invoice['items']): ?><tr><td colspan="4">Aucun résultat ne correspond à vos critères.</td></tr><?php endif; ?>
                                 <tr><th colspan="3">Total</th><th><?= $formatAmount($invoice['total_amount']) ?></th></tr>
                                 <tr><td colspan="3">Déjà payé</td><td><?= $formatAmount($invoice['paid_amount']) ?></td></tr>
                                 <tr><th colspan="3">Reste à payer</th><th><?= $formatAmount($invoice['remaining_amount']) ?></th></tr>
@@ -90,8 +92,9 @@ $paymentLabels = [
 
                 <section class="invoice-payment-history">
                     <h3>Historique des paiements</h3>
+                    <?php $listState = $paymentList['state']; $listStatuses = []; $listCategories = $paymentList['categories']; $listHasDate = $paymentList['hasDate']; $listSortOptions = $paymentList['sortOptions']; include __DIR__ . '/../partials/list-controls.php'; ?>
                     <?php if (empty($invoice['payments'])): ?>
-                        <p>Aucun paiement enregistré.</p>
+                        <p><?= !empty($paymentList['state']['q']) || !empty($paymentList['state']['start_date']) || !empty($paymentList['state']['end_date']) || !empty($paymentList['state']['category']) ? 'Aucun résultat ne correspond à vos critères.' : 'Aucun paiement enregistré.' ?></p>
                     <?php else: ?>
                         <div class="table-container">
                             <table class="data-table">

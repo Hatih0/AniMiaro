@@ -43,9 +43,16 @@ $router->group('', function(Router $router) use ($app) {
     $adminController = new AdminController($app);
     $router->get('/admin', [$adminController, 'dashboard']);
     $router->get('/admin/clients', [$adminController, 'clients']);
+    $router->get('/admin/clients/@id:[0-9]+/supprimer', [$adminController, 'confirmClientDeletion']);
+    $router->post('/admin/clients/@id:[0-9]+/supprimer', [$adminController, 'deleteClient']);
     $router->get('/admin/veterinaires', [$adminController, 'veterinarians']);
     $router->get('/admin/secretaires', [$adminController, 'secretaries']);
+    $router->get('/admin/secretaires/@id:[0-9]+/supprimer', [$adminController, 'confirmSecretaryDeletion']);
+    $router->post('/admin/secretaires/@id:[0-9]+/supprimer', [$adminController, 'deleteSecretary']);
     $router->get('/admin/stagiaires', [$adminController, 'trainees']);
+    $router->get('/admin/archive', [$adminController, 'archive']);
+    $router->post('/admin/archive/@entity:(user|service|animal)/@id:[0-9]+/restaurer', [$adminController, 'restoreArchived']);
+    $router->post('/admin/archive/@entity:(user|service|animal)/@id:[0-9]+/supprimer', [$adminController, 'permanentlyDeleteArchived']);
     $router->get('/admin/rendez-vous', [$adminController, 'appointments']);
     $router->get('/admin/services', [$adminController, 'services']);
     $router->get('/admin/services/ajouter', [$adminController, 'createService']);

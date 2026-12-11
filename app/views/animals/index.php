@@ -43,9 +43,10 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                     <div class="alert alert-error" role="alert"><?= $escape($errorMessage) ?></div>
                 <?php endif; ?>
 
+                <?php include __DIR__ . '/../partials/list-controls.php'; ?>
                 <?php if (empty($animals)): ?>
                     <div class="empty-state">
-                        <p>Vous n’avez pas encore ajouté d’animal.</p>
+                        <p><?= !empty($listState['q']) || !empty($listState['category']) || !empty($listState['start_date']) || !empty($listState['end_date']) ? 'Aucun résultat ne correspond à vos critères.' : 'Vous n’avez pas encore ajouté d’animal.' ?></p>
                         <a class="btn btn-primary" href="/mes-animaux/ajouter">Ajouter mon premier animal</a>
                     </div>
                 <?php else: ?>

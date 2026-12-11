@@ -47,9 +47,10 @@ $statusLabels = [
                     <div class="alert alert-error" role="alert"><?= $escape($errorMessage) ?></div>
                 <?php endif; ?>
 
+                <?php include __DIR__ . '/../partials/list-controls.php'; ?>
                 <?php if (empty($appointments)): ?>
                     <div class="empty-state">
-                        <p>Vous n’avez pas encore de rendez-vous.</p>
+                        <p><?= !empty($listState['q']) || !empty($listState['status']) || !empty($listState['start_date']) || !empty($listState['end_date']) ? 'Aucun résultat ne correspond à vos critères.' : 'Vous n’avez pas encore de rendez-vous.' ?></p>
                         <a class="btn btn-primary" href="/rendez-vous/demander">Faire une demande</a>
                     </div>
                 <?php else: ?>
