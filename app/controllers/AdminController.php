@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\AdminModel;
+use app\models\AuditLog;
 use app\models\InvoiceModel;
 use app\models\OrderModel;
 use app\models\ProductModel;
@@ -85,6 +86,24 @@ class AdminController
             'endDate' => $endDate,
             'successMessage' => $this->takeFlash('success_message'),
         ]);
+    }
+
+    public function auditJournal(): void
+    {
+        if ($this->requireAdmin() === null) { return; }
+        $input = $this->app->request()->query;
+        $filters = [
+            'action' => $this->inputString($input->action ?? ''),
+            'user' => $this->inputString($input->user ?? ''),
+            'from' => $this->inputString($input->from ?? ''),
+            'to' => $this->inputString($input->to ?? ''),
+        ];
+        foreach (['from', 'to'] as $key) {
+            if ($filters[$key] !== '' && !$this->isValidDashboardDate($filters[$key])) { $filters[$key] = ''; }
+        }
+        $page = max(1, (int) ($input->page ?? 1));
+        $result = (new AuditLog($this->app->db()))->latest($page, $filters);
+        $this->app->render('admin/audit-journal', ['username' => $_SESSION['username'] ?? 'Admin', 'filters' => $filters, 'rows' => $result['rows'], 'page' => $page, 'pages' => $result['pages']]);
     }
 
     public function clients(): void
@@ -414,6 +433,8 @@ class AdminController
             return;
         }
 
+        $this->auditLogRecord('product_soft_deleted', 'product', $productId, 'Suppression logique du produit');
+
         $imageRemoved = $this->removeProductImage($product['image_path'] ?? null);
         $_SESSION[$imageRemoved ? 'success_message' : 'error_message'] = $imageRemoved
             ? 'Le produit a été supprimé.'
@@ -432,6 +453,7 @@ class AdminController
             return;
         }
         $purged = $this->productModel->purgeIfUnused((int) $id);
+        if ($purged) { $this->auditLogRecord('product_purged', 'product', (int) $id, 'Suppression définitive du produit'); }
         $_SESSION[$purged ? 'success_message' : 'error_message'] = $purged
             ? 'Le produit a été supprimé définitivement.'
             : 'La suppression définitive est impossible : l’élément est lié ou n’est pas dans la corbeille.';
@@ -619,6 +641,8 @@ class AdminController
             return;
         }
 
+        $this->auditLogRecord('service_soft_deleted', 'service', $serviceId, 'Suppression logique du service');
+
         $imageRemoved = $this->removeServiceImage($service['image_path'] ?? null);
         $_SESSION[$imageRemoved ? 'success_message' : 'error_message'] = $imageRemoved
             ? 'Le service a été supprimé.'
@@ -637,6 +661,7 @@ class AdminController
             return;
         }
         $purged = $this->serviceModel->purgeIfUnused((int) $id);
+        if ($purged) { $this->auditLogRecord('service_purged', 'service', (int) $id, 'Suppression définitive du service'); }
         $_SESSION[$purged ? 'success_message' : 'error_message'] = $purged
             ? 'Le service a été supprimé définitivement.'
             : 'La suppression définitive est impossible : l’élément est lié ou n’est pas dans la corbeille.';
@@ -872,8 +897,15 @@ class AdminController
             return;
         }
 
+        $this->auditLogRecord('user_deleted', 'user', $userId, 'Compte supprimé, rôle: ' . $role);
+
         $_SESSION['success_message'] = $roleLabel . ' supprimé.';
         $this->app->redirect($returnUrl);
+    }
+
+    private function auditLogRecord(string $action, string $targetType, int $targetId, string $details): void
+    {
+        (new AuditLog($this->app->db()))->record($action, (int) ($_SESSION['user_id'] ?? 0), $targetType, $targetId, $details);
     }
 
     private function renderPeople(string $role, string $title, string $roleLabel, ?string $deletionBase = null): void

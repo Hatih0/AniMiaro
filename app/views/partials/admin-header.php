@@ -13,6 +13,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
 </header>
 <nav class="admin-nav" aria-label="Navigation administration">
     <a href="/admin">Tableau de bord</a>
+    <a href="/admin/journal">Journal</a>
     <a href="/admin/clients">Clients</a>
     <a href="/admin/veterinaires">Vétérinaires</a>
     <a href="/admin/secretaires">Secrétaires</a>

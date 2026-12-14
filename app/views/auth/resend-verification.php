@@ -1,0 +1,1 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Vérification e-mail</title><link rel="stylesheet" href="/css/style.css"><body><main class="login-container"><section class="login-card"><p><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p><a href="/login">Retour à la connexion</a></section></main></body></html>

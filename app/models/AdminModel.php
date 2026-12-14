@@ -148,4 +148,10 @@ class AdminModel
 
         return $statement->rowCount() > 0;
     }
+
+    public function getRoleForUser(int $userId): ?string
+    {
+        $row = $this->db->runQuery('SELECT r.name FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ?', [$userId])->fetch();
+        return $row['name'] ?? null;
+    }
 }
