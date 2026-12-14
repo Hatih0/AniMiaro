@@ -3,17 +3,20 @@
 namespace app\controllers;
 
 use app\models\User;
+use app\models\AuditLog;
 use flight\Engine;
 
 class UserController
 {
     private User $userModel;
     private Engine $app;
+    private AuditLog $auditLog;
 
     public function __construct(Engine $app)
     {
         $this->app = $app;
         $this->userModel = new User($app->db());
+        $this->auditLog = new AuditLog($app->db());
     }
 
     public function showRegistrationForm(): void
@@ -65,22 +68,15 @@ class UserController
 
         try {
             $userId = $this->userModel->register($values + ['password' => $password]);
-            $user = $this->userModel->findById($userId);
-            if ($user === null) {
-                throw new \RuntimeException('Impossible de récupérer le compte créé.');
-            }
-
-            if (session_status() === PHP_SESSION_NONE) {
-                session_start();
-            }
-            session_regenerate_id(true);
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['user_type'] = $user['type'];
-            $_SESSION['logged_in'] = true;
-            $_SESSION['success_message'] = 'Inscription réussie. Bienvenue ' . $user['username'] . ' !';
-
-            $this->app->redirect('/mes-animaux');
+            $token = $this->userModel->issueToken('email_verification_token', $userId, 24);
+            $directory = dirname(__DIR__, 2) . '/var';
+            if (!is_dir($directory)) { mkdir($directory, 0700, true); }
+            $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
+            file_put_contents($directory . '/mail.log', json_encode(['type' => 'email_verification', 'email' => $values['email'], 'link' => $scheme . $host . '/verifier-email?token=' . rawurlencode($token), 'created_at' => gmdate('c')], JSON_UNESCAPED_SLASHES) . PHP_EOL, FILE_APPEND | LOCK_EX);
+            @chmod($directory . '/mail.log', 0600);
+            $_SESSION['success_message'] = 'Inscription réussie. Consultez le journal var/mail.log pour confirmer votre adresse e-mail avant de vous connecter.';
+            $this->app->redirect('/login');
         } catch (\Throwable $exception) {
             $this->renderRegistrationForm(
                 'Impossible de créer le compte. Vérifiez les informations saisies et réessayez.',

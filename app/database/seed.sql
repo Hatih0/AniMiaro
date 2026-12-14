@@ -56,6 +56,9 @@ VALUES
 '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
 'RAKOTOARISOA', 'Marc', '0345555555', 'Itaosy', 4);
 
+-- Comptes de démonstration considérés comme vérifiés.
+UPDATE user SET email_verified_at = CURRENT_TIMESTAMP;
+
 
 -- ============================================
 -- 3. SERVICES

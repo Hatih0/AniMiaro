@@ -59,3 +59,5 @@
     </div>
 </body>
 </html>
+
+<p><a href='/mot-de-passe-oublie'>Mot de passe oublié ?</a></p><form method='post' action='/renvoyer-verification'><label for='resend-email'>Adresse e-mail</label><input type='email' id='resend-email' name='email' required><button type='submit'>Renvoyer le lien de vérification</button></form>
