@@ -50,6 +50,14 @@ Sur une base déjà créée, exécuter :
 php app/scripts/migrate_order_status_history.php
 ```
 
+## Test de sécurité de la partie 1
+
+Exécuter le test disponible pour vérifier l'historique des statuts et les transitions :
+
+```bash
+php tests/security_level3_part1.php
+```
+
 ## Structure
 
 - `app/controllers` : contrôleurs des routes.

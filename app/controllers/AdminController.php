@@ -911,7 +911,7 @@ class AdminController
         }
 
         if (($_SESSION['user_type'] ?? null) !== 'admin') {
-            $this->app->redirect('/');
+            $this->app->halt(403, 'Accès refusé : vous devez être administrateur.');
             return null;
         }
 

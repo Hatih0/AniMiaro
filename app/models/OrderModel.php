@@ -363,12 +363,7 @@ class OrderModel
 
     public function changeStatusByAdmin(int $orderId, string $newStatus, ?int $changedBy = null): string
     {
-        $transitions = [
-            'draft' => ['cancelled'],
-            'validated' => ['delivered', 'cancelled'],
-            'delivered' => [],
-            'cancelled' => [],
-        ];
+        $transitions = self::getAllowedStatusTransitions();
         if (!array_key_exists($newStatus, $transitions)) {
             return 'invalid_status';
         }
@@ -425,6 +420,16 @@ class OrderModel
             }
             throw $exception;
         }
+    }
+
+    public static function getAllowedStatusTransitions(): array
+    {
+        return [
+            'draft' => ['cancelled'],
+            'validated' => ['delivered', 'cancelled'],
+            'delivered' => [],
+            'cancelled' => [],
+        ];
     }
 
     private function getStatusHistory(int $orderId): array
