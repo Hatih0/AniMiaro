@@ -64,25 +64,24 @@ class AppointmentController
         $serviceId = $this->positiveInteger($values['service_id']);
         $animal = $animalId === null ? null : $this->animalModel->findForOwner($animalId, $clientId);
         $date = $this->parseFutureDate($values['appointment_date']);
-
+        $fieldErrors = [];
         if ($animal === null) {
-            $this->renderRequestForm($clientId, $values, 'Choisissez un animal qui vous appartient.');
-            return;
+            $fieldErrors['animal_id'] = 'Choisissez un animal qui vous appartient.';
         }
         if ($veterinarianId === null || !$this->appointmentModel->isVeterinarian($veterinarianId)) {
-            $this->renderRequestForm($clientId, $values, 'Choisissez un vétérinaire valide.');
-            return;
+            $fieldErrors['veterinarian_id'] = 'Choisissez un vétérinaire valide.';
         }
         if ($serviceId === null || !$this->appointmentModel->serviceExists($serviceId)) {
-            $this->renderRequestForm($clientId, $values, 'Choisissez un service valide.');
-            return;
+            $fieldErrors['service_id'] = 'Choisissez un service valide.';
         }
         if ($date === null) {
-            $this->renderRequestForm($clientId, $values, 'Choisissez une date future valide.');
-            return;
+            $fieldErrors['appointment_date'] = 'Choisissez une date et une heure futures valides.';
         }
         if (strlen($values['motif']) > 500) {
-            $this->renderRequestForm($clientId, $values, 'Le motif ne peut pas dépasser 500 caractères.');
+            $fieldErrors['motif'] = 'Le motif ne peut pas dépasser 500 caractères.';
+        }
+        if ($fieldErrors !== []) {
+            $this->renderRequestForm($clientId, $values, null, $fieldErrors);
             return;
         }
 
@@ -200,7 +199,7 @@ class AppointmentController
             $date === false
             || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
             || $date->format('Y-m-d\TH:i') !== $value
-            || $date <= new \DateTimeImmutable()
+            || $date < new \DateTimeImmutable('+1 minute')
         ) {
             return null;
         }
@@ -219,7 +218,7 @@ class AppointmentController
         ];
     }
 
-    private function renderRequestForm(int $clientId, array $values, ?string $error): void
+    private function renderRequestForm(int $clientId, array $values, ?string $error, array $fieldErrors = []): void
     {
         $this->app->render('appointments/request', [
             'animals' => $this->appointmentModel->getAnimalsForOwner($clientId),
@@ -227,6 +226,7 @@ class AppointmentController
             'services' => $this->appointmentModel->getServices(),
             'values' => $values,
             'error' => $error,
+            'fieldErrors' => $fieldErrors,
             'username' => $_SESSION['username'] ?? 'Client',
             'csrfToken' => $this->getCsrfToken(),
             'minAppointmentDateTime' => (new \DateTimeImmutable('+1 minute'))->format('Y-m-d\TH:i'),

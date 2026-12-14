@@ -107,6 +107,11 @@ body {
     color: #aaa;
 }
 
+.field-error { display: block; margin-top: 5px; color: #b42318; font-size: .9rem; font-weight: 600; }
+.form-group input[aria-invalid="true"], .form-group select[aria-invalid="true"], .form-group textarea[aria-invalid="true"] { border-color: #b42318; }
+.form-group input[aria-invalid="true"]:focus, .form-group select[aria-invalid="true"]:focus, .form-group textarea[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgb(180 35 24 / 14%); }
+.btn:disabled, button:disabled { cursor: wait; opacity: .72; }
+
 /* ================================
    Boutons
    ================================ */

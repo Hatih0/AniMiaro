@@ -1,5 +1,6 @@
 <?php
 $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$fieldError = static function (string $key) use ($paymentFieldErrors, $escape): void { if (!empty($paymentFieldErrors[$key])): ?><small class="field-error" role="alert"><?= $escape($paymentFieldErrors[$key]) ?></small><?php endif; };
 $formatAmount = static fn ($amount): string => number_format((float) $amount, 2, ',', ' ') . ' Ar';
 $paymentLabels = [
     'especes' => 'Espèces',
@@ -15,6 +16,7 @@ $paymentLabels = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Paiement de facture — AniMiaro</title>
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/form-submit.js" defer></script>
 </head>
 <body>
     <div class="dashboard-container">
@@ -35,6 +37,7 @@ $paymentLabels = [
                 <?php if (!empty($errorMessage)): ?>
                     <div class="alert alert-error" role="alert"><?= $escape($errorMessage) ?></div>
                 <?php endif; ?>
+                <?php if (!empty($paymentError)): ?><div class="alert alert-error" role="alert"><?= $escape($paymentError) ?></div><?php endif; ?>
 
                 <section class="table-container invoice-detail">
                     <h3>Détail de la facture</h3>
@@ -63,12 +66,13 @@ $paymentLabels = [
                 <?php if ((float) $invoice['remaining_amount'] > 0): ?>
                     <section class="animal-form-card invoice-payment-card" aria-labelledby="payment-title">
                         <header class="animal-form-header"><h3 id="payment-title">Enregistrer un paiement aujourd’hui</h3></header>
-                        <form method="POST" action="/secretaire/factures/<?= (int) $invoice['id'] ?>/paiement" class="register-form">
+                        <form method="POST" action="/secretaire/factures/<?= (int) $invoice['id'] ?>/paiement" class="register-form" data-disable-on-submit>
                             <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
                             <div class="register-fields">
                                 <div class="form-group">
                                     <label for="amount">Montant reçu (Ar)</label>
-                                    <input type="number" id="amount" name="amount" min="0.01" max="<?= $escape(number_format((float) $invoice['remaining_amount'], 2, '.', '')) ?>" step="0.01" required>
+                                    <input type="number" id="amount" name="amount" value="<?= $escape($paymentValues['amount']) ?>" min="0.01" max="<?= $escape(number_format((float) $invoice['remaining_amount'], 2, '.', '')) ?>" step="0.01" required>
+                                    <?php $fieldError('amount'); ?>
                                     <small>Solde restant : <?= $formatAmount($invoice['remaining_amount']) ?></small>
                                 </div>
                                 <div class="form-group">
@@ -76,13 +80,14 @@ $paymentLabels = [
                                     <select id="payment_method" name="payment_method">
                                         <option value="">Non précisé</option>
                                         <?php foreach ($paymentLabels as $value => $label): ?>
-                                            <option value="<?= $escape($value) ?>"><?= $escape($label) ?></option>
+                                            <option value="<?= $escape($value) ?>" <?= $paymentValues['payment_method'] === $value ? 'selected' : '' ?>><?= $escape($label) ?></option>
                                         <?php endforeach; ?>
                                     </select>
+                                    <?php $fieldError('payment_method'); ?>
                                 </div>
                             </div>
                             <div class="animal-form-actions">
-                                <button type="submit" class="btn btn-primary">Enregistrer le paiement</button>
+                                <button type="submit" class="btn btn-primary" data-submit-label="Enregistrement du paiement…">Enregistrer le paiement</button>
                             </div>
                         </form>
                     </section>

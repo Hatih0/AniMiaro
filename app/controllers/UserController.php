@@ -22,7 +22,7 @@ class UserController
             return;
         }
 
-        $this->renderRegistrationForm(null, []);
+        $this->renderRegistrationForm(null, [], [], $this->getCsrfToken());
     }
 
     public function register(): void
@@ -32,34 +32,33 @@ class UserController
         }
 
         $request = $this->app->request()->data;
-        $values = [
-            'username' => trim((string) ($request->username ?? '')),
-            'email' => trim((string) ($request->email ?? '')),
-            'nom' => trim((string) ($request->nom ?? '')),
-            'prenom' => trim((string) ($request->prenom ?? '')),
-            'telephone' => trim((string) ($request->telephone ?? '')),
-            'adresse' => trim((string) ($request->adresse ?? '')),
-        ];
-        $password = (string) ($request->password ?? '');
-        $confirmPassword = (string) ($request->confirm_password ?? '');
-
-        $error = null;
-        if (in_array('', [$values['username'], $values['email'], $values['nom'], $password, $confirmPassword], true)) {
-            $error = 'Veuillez remplir tous les champs obligatoires.';
-        } elseif (!filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
-            $error = 'Veuillez saisir une adresse e-mail valide.';
-        } elseif (strlen($values['username']) > 50 || strlen($values['nom']) > 100 || strlen($values['prenom']) > 100 || strlen($values['telephone']) > 30 || strlen($values['adresse']) > 255) {
-            $error = 'Certains champs dépassent la longueur autorisée.';
-        } elseif (strlen($password) < 8) {
-            $error = 'Le mot de passe doit contenir au moins 8 caractères.';
-        } elseif ($password !== $confirmPassword) {
-            $error = 'Les mots de passe ne correspondent pas.';
-        } elseif ($this->userModel->usernameOrEmailExists($values['username'], $values['email'])) {
-            $error = 'Ce nom d’utilisateur ou cette adresse e-mail est déjà utilisé.';
+        $read = static fn ($value): string => is_scalar($value) ? trim((string) $value) : '';
+        $values = [];
+        foreach (['username', 'email', 'nom', 'prenom', 'telephone', 'adresse'] as $key) $values[$key] = $read($request->{$key} ?? '');
+        $password = is_string($request->password ?? null) ? $request->password : '';
+        $confirmPassword = is_string($request->confirm_password ?? null) ? $request->confirm_password : '';
+        $fieldErrors = [];
+        foreach (['username' => 'Nom d’utilisateur', 'email' => 'Adresse e-mail', 'nom' => 'Nom'] as $key => $label) {
+            if ($values[$key] === '') $fieldErrors[$key] = $label . ' obligatoire.';
+        }
+        foreach (['username' => 50, 'email' => 254, 'nom' => 100, 'prenom' => 100, 'telephone' => 30, 'adresse' => 255] as $key => $max) {
+            if (strlen($values[$key]) > $max) $fieldErrors[$key] = 'Maximum ' . $max . ' caractères.';
+        }
+        if ($values['email'] !== '' && !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) $fieldErrors['email'] = 'Saisissez une adresse e-mail valide.';
+        if ($password === '') $fieldErrors['password'] = 'Mot de passe obligatoire.';
+        elseif (strlen($password) < 8) $fieldErrors['password'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        elseif (strlen($password) > 72) $fieldErrors['password'] = 'Le mot de passe ne peut pas dépasser 72 caractères.';
+        if ($confirmPassword === '') $fieldErrors['confirm_password'] = 'Confirmez le mot de passe.';
+        elseif ($password !== $confirmPassword) $fieldErrors['confirm_password'] = 'Les mots de passe ne correspondent pas.';
+        if ($values['username'] !== '' && $this->userModel->usernameExists($values['username'])) $fieldErrors['username'] = 'Ce nom d’utilisateur est déjà utilisé.';
+        if ($values['email'] !== '' && $this->userModel->emailExists($values['email'])) $fieldErrors['email'] = 'Cette adresse e-mail est déjà utilisée.';
+        if (!$this->hasValidCsrfToken($request->csrf_token ?? null)) {
+            $this->renderRegistrationForm('Votre session a expiré. Actualisez le formulaire et réessayez.', $values, [], $this->getCsrfToken());
+            return;
         }
 
-        if ($error !== null) {
-            $this->renderRegistrationForm($error, $values);
+        if ($fieldErrors !== []) {
+            $this->renderRegistrationForm(null, $values, $fieldErrors, $this->getCsrfToken());
             return;
         }
 
@@ -84,18 +83,33 @@ class UserController
         } catch (\Throwable $exception) {
             $this->renderRegistrationForm(
                 'Impossible de créer le compte. Vérifiez les informations saisies et réessayez.',
-                $values
+                $values, [], $this->getCsrfToken()
             );
         }
     }
 
-    private function renderRegistrationForm(?string $error, array $values): void
+    private function renderRegistrationForm(?string $error, array $values, array $fieldErrors, string $csrfToken): void
     {
         $this->app->render('auth/register', [
             'error' => $error,
             'values' => $values,
+            'fieldErrors' => $fieldErrors,
+            'csrfToken' => $csrfToken,
             'csp_nonce' => $this->app->get('csp_nonce'),
         ]);
+    }
+
+    private function getCsrfToken(): string
+    {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        return (string) $_SESSION['csrf_token'];
+    }
+
+    private function hasValidCsrfToken($token): bool
+    {
+        $expected = $_SESSION['csrf_token'] ?? null;
+        return is_string($token) && is_string($expected) && hash_equals($expected, $token);
     }
 
     private function redirectAuthenticatedUser(): bool

@@ -62,17 +62,17 @@ class InvoiceController
             return;
         }
 
+        $fieldErrors = [];
         $client = $this->parseClientKey($values['client_key']);
         if ($client === null) {
-            $this->renderCreateForm($values, 'Recherchez puis sélectionnez un client, ou créez un nouveau client non connecté.');
-            return;
+            $fieldErrors['client_key'] = 'Recherchez puis sélectionnez un client.';
         }
         if ($values['invalid_service_selection']) {
-            $this->renderCreateForm($values, 'La sélection des services est invalide. Vérifiez le formulaire.');
-            return;
-        }
-        if ($values['service_ids'] === []) {
-            $this->renderCreateForm($values, 'Sélectionnez au moins un service à facturer.');
+            $fieldErrors['service_ids'] = 'La sélection des services est invalide.';
+        } elseif ($values['service_ids'] === []) $fieldErrors['service_ids'] = 'Sélectionnez au moins un service à facturer.';
+
+        if ($fieldErrors !== []) {
+            $this->renderCreateForm($values, null, $fieldErrors);
             return;
         }
 
@@ -81,15 +81,20 @@ class InvoiceController
             $quantityValue = $values['quantities'][$serviceId] ?? '';
             $quantity = $this->positiveInteger($quantityValue);
             if ($quantity === null || $quantity > 1000) {
-                $this->renderCreateForm($values, 'Chaque service sélectionné doit avoir une quantité valide.');
-                return;
+                $fieldErrors['quantities'][$serviceId] = 'Saisissez une quantité entière comprise entre 1 et 1 000.';
+                continue;
             }
             $quantities[$serviceId] = $quantity;
         }
 
+        if ($fieldErrors !== []) {
+            $this->renderCreateForm($values, null, $fieldErrors);
+            return;
+        }
+
         $invoiceId = $this->invoiceModel->createInvoice($client['type'], $client['id'], $quantities);
         if ($invoiceId === null) {
-            $this->renderCreateForm($values, 'Le client ou un service sélectionné n’est plus disponible. Vérifiez le formulaire.');
+            $this->renderCreateForm($values, 'Le client ou un service sélectionné n’est plus disponible. Vérifiez le formulaire.', ['client_key' => 'Vérifiez le client et les services sélectionnés.']);
             return;
         }
 
@@ -182,16 +187,23 @@ class InvoiceController
             return;
         }
 
+        $this->renderPaymentForm($invoice);
+    }
+
+    private function renderPaymentForm(array $invoice, array $values = [], array $fieldErrors = [], ?string $error = null): void
+    {
         $itemsList = ListQuery::prepare($invoice['items'], $_GET, ['service_name']);
         $paymentsList = ListQuery::prepare($invoice['payments'], $_GET, ['payment_method']);
         $invoice['items'] = $itemsList['rows'];
         $invoice['payments'] = $paymentsList['rows'];
-
         $this->app->render('invoices/payment', [
             'username' => $_SESSION['username'] ?? 'Secrétaire',
             'invoice' => $invoice,
             'itemList' => $itemsList,
             'paymentList' => $paymentsList,
+            'paymentValues' => $values + ['amount' => '', 'payment_method' => ''],
+            'paymentFieldErrors' => $fieldErrors,
+            'paymentError' => $error,
             'csrfToken' => $this->getCsrfToken(),
             'successMessage' => $this->takeFlash('success_message'),
             'errorMessage' => $this->takeFlash('error_message'),
@@ -212,25 +224,26 @@ class InvoiceController
             return;
         }
         if (!$this->hasValidCsrfToken()) {
-            $_SESSION['error_message'] = 'Votre session a expiré. Veuillez réessayer.';
-            $this->app->redirect('/secretaire/factures/' . $invoiceId . '/paiement');
+            $this->renderPaymentForm($invoice, [], [], 'Votre session a expiré. Réessayez.');
             return;
         }
 
         $request = $this->app->request()->data;
-        $amount = $this->parseAmount($request->amount ?? '');
+        $amountValue = is_scalar($request->amount ?? null) ? trim((string) $request->amount) : '';
+        $amount = $this->parseAmount($amountValue);
         $methodValue = $this->inputString($request->payment_method ?? '');
         $methods = ['especes', 'mobile_money', 'carte', 'virement'];
         $paymentMethod = $methodValue === '' ? null : $methodValue;
-
-        if ($amount === null || ($paymentMethod !== null && !in_array($paymentMethod, $methods, true))) {
-            $_SESSION['error_message'] = 'Saisissez un montant valide et un mode de paiement autorisé.';
-            $this->app->redirect('/secretaire/factures/' . $invoiceId . '/paiement');
+        $paymentValues = ['amount' => $amountValue, 'payment_method' => $methodValue];
+        $fieldErrors = [];
+        if ($amount === null || $amount > (float) $invoice['remaining_amount']) $fieldErrors['amount'] = 'Saisissez un montant positif avec au plus deux décimales, inférieur ou égal au solde restant.';
+        if ($paymentMethod !== null && !in_array($paymentMethod, $methods, true)) $fieldErrors['payment_method'] = 'Choisissez un mode de paiement valide.';
+        if ($fieldErrors !== []) {
+            $this->renderPaymentForm($invoice, $paymentValues, $fieldErrors);
             return;
         }
         if (!$this->invoiceModel->recordPayment($invoiceId, $amount, $paymentMethod)) {
-            $_SESSION['error_message'] = 'Le montant doit être positif et ne peut pas dépasser le solde restant.';
-            $this->app->redirect('/secretaire/factures/' . $invoiceId . '/paiement');
+            $this->renderPaymentForm($invoice, $paymentValues, ['amount' => 'Le montant ne peut pas dépasser le solde restant.']);
             return;
         }
 
@@ -240,7 +253,7 @@ class InvoiceController
 
     private function renderIndex(bool $isAdmin): void
     {
-        [$displayFilters, $queryFilters, $filterError] = $this->readFilters();
+        [$displayFilters, $queryFilters, $filterError, $filterFieldErrors] = $this->readFilters();
 
         $list = ListQuery::prepare($this->invoiceModel->getInvoices($queryFilters), $_GET, ['service_summary']);
         $this->app->render('invoices/index', [
@@ -248,19 +261,21 @@ class InvoiceController
             'isAdmin' => $isAdmin,
             'invoices' => $list['rows'], 'listState' => $list['state'], 'listStatuses' => $list['statuses'], 'listCategories' => $list['categories'], 'listHasDate' => $list['hasDate'], 'listSortOptions' => $list['sortOptions'],
             'filters' => $displayFilters,
+            'filterFieldErrors' => $filterFieldErrors,
             'csp_nonce' => $this->app->get('csp_nonce'),
             'successMessage' => $this->takeFlash('success_message'),
             'errorMessage' => $filterError ?? $this->takeFlash('error_message'),
         ]);
     }
 
-    private function renderCreateForm(array $values, ?string $error): void
+    private function renderCreateForm(array $values, ?string $error, array $fieldErrors = []): void
     {
         $this->app->render('invoices/create', [
             'username' => $_SESSION['username'] ?? 'Secrétaire',
             'services' => $this->invoiceModel->getServices(),
             'values' => $values,
             'error' => $error,
+            'fieldErrors' => $fieldErrors,
             'csrfToken' => $this->getCsrfToken(),
             'csp_nonce' => $this->app->get('csp_nonce'),
         ]);
@@ -279,14 +294,15 @@ class InvoiceController
         $displayFilters = $raw;
         $queryFilters = ['payment_status' => 'all'];
         $error = null;
+        $fieldErrors = [];
 
         foreach (['start_date', 'end_date'] as $dateField) {
             if ($raw[$dateField] === '') {
                 continue;
             }
             if (!$this->isValidDate($raw[$dateField])) {
-                $error = 'Le filtre de date est invalide.';
-                $displayFilters[$dateField] = '';
+                $error = 'Vérifiez les dates indiquées.';
+                $fieldErrors[$dateField] = 'Saisissez une date valide.';
                 continue;
             }
             $queryFilters[$dateField] = $raw[$dateField];
@@ -298,15 +314,16 @@ class InvoiceController
             && $queryFilters['start_date'] > $queryFilters['end_date']
         ) {
             $error = 'La date de début doit précéder la date de fin.';
+            $fieldErrors['start_date'] = 'Cette date doit précéder la date de fin.';
+            $fieldErrors['end_date'] = 'Cette date doit suivre la date de début.';
             unset($queryFilters['start_date'], $queryFilters['end_date']);
         }
 
         if ($raw['client_key'] !== '') {
             $client = $this->parseClientKey($raw['client_key']);
             if ($client === null || $this->invoiceModel->getClientByKey($client['type'], $client['id']) === null) {
-                $error = 'Le filtre client est invalide.';
-                $displayFilters['client_key'] = '';
-                $displayFilters['client_label'] = '';
+                $error = 'Vérifiez le client sélectionné.';
+                $fieldErrors['client_key'] = 'Choisissez un client existant dans les suggestions.';
             } else {
                 $queryFilters['client_id'] = $client['id'];
                 $queryFilters['client_type'] = $client['type'];
@@ -314,18 +331,18 @@ class InvoiceController
             }
         } elseif ($raw['client_label'] !== '') {
             $error = 'Choisissez un client dans les suggestions de recherche.';
-            $displayFilters['client_key'] = '';
-            $displayFilters['client_label'] = '';
+            $fieldErrors['client_key'] = 'Sélectionnez une suggestion avant de filtrer.';
         }
 
         if (!in_array($raw['payment_status'], ['all', 'paid', 'unpaid'], true)) {
-            $error = 'Le filtre de paiement est invalide.';
+            $error = 'Vérifiez le statut de paiement.';
+            $fieldErrors['payment_status'] = 'Choisissez un statut disponible.';
             $displayFilters['payment_status'] = 'all';
         } else {
             $queryFilters['payment_status'] = $raw['payment_status'];
         }
 
-        return [$displayFilters, $queryFilters, $error];
+        return [$displayFilters, $queryFilters, $error, $fieldErrors];
     }
 
     private function getSubmittedInvoiceValues(): array
@@ -428,7 +445,7 @@ class InvoiceController
             return null;
         }
         $amount = trim((string) $value);
-        if (!preg_match('/^\d+(?:[.,]\d{1,2})?$/', $amount)) {
+        if (!preg_match('/^\d+(?:\.\d{1,2})?$/', $amount)) {
             return null;
         }
 

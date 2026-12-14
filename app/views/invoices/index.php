@@ -1,5 +1,6 @@
 <?php
 $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$filterFieldError = static function (string $key) use ($filterFieldErrors, $escape): void { if (!empty($filterFieldErrors[$key])): ?><small class="field-error" role="alert"><?= $escape($filterFieldErrors[$key]) ?></small><?php endif; };
 $formatAmount = static fn ($amount): string => number_format((float) $amount, 2, ',', ' ') . ' Ar';
 $statusLabels = [
     'payee' => 'Payée',
@@ -16,6 +17,7 @@ $statusLabels = [
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/client-autocomplete.js" nonce="<?= $escape($csp_nonce ?? '') ?>" defer></script>
     <script src="/js/list-controls.js" defer></script>
+    <script src="/js/form-submit.js" defer></script>
 </head>
 <body>
     <div class="dashboard-container">
@@ -46,15 +48,17 @@ $statusLabels = [
                 <form method="GET" action="<?= $isAdmin ? '/admin/factures' : '/secretaire/factures' ?>" class="invoice-filters">
                     <div class="form-group">
                         <label for="q">Recherche</label>
-                        <input type="search" id="q" name="q" value="<?= $escape($listState['q']) ?>" placeholder="Référence, client ou service" data-search-debounce>
+                        <input type="search" id="q" name="q" value="<?= $escape($listState['q']) ?>" maxlength="200" placeholder="Référence, client ou service" data-search-debounce>
                     </div>
                     <div class="form-group">
                         <label for="start_date">Du</label>
                         <input type="date" id="start_date" name="start_date" value="<?= $escape($filters['start_date']) ?>">
+                        <?php $filterFieldError('start_date'); ?>
                     </div>
                     <div class="form-group">
                         <label for="end_date">Au</label>
                         <input type="date" id="end_date" name="end_date" value="<?= $escape($filters['end_date']) ?>">
+                        <?php $filterFieldError('end_date'); ?>
                     </div>
                     <div
                         class="form-group client-autocomplete"
@@ -69,9 +73,11 @@ $statusLabels = [
                             value="<?= $escape($filters['client_label']) ?>"
                             data-client-input
                             autocomplete="off"
+                            maxlength="150"
                             placeholder="Tous les clients"
                         >
                         <input type="hidden" name="client_key" value="<?= $escape($filters['client_key']) ?>" data-client-key>
+                        <?php $filterFieldError('client_key'); ?>
                         <div class="client-autocomplete-results" data-client-results role="listbox" aria-label="Suggestions de clients" hidden></div>
                         <p class="client-autocomplete-status" data-client-status aria-live="polite"></p>
                     </div>
@@ -82,6 +88,7 @@ $statusLabels = [
                             <option value="paid" <?= $filters['payment_status'] === 'paid' ? 'selected' : '' ?>>Payées</option>
                             <option value="unpaid" <?= $filters['payment_status'] === 'unpaid' ? 'selected' : '' ?>>Non payées (solde restant)</option>
                         </select>
+                        <?php $filterFieldError('payment_status'); ?>
                     </div>
                     <div class="invoice-filter-actions">
                         <label>Trier par <select name="sort"><option value="">Ordre récent</option><?php foreach (['invoice_date'=>'Date', 'client_name'=>'Client', 'total_amount'=>'Total', 'payment_status'=>'Statut', 'reference'=>'Référence'] as $sortKey => $sortLabel): ?><option value="<?= $escape($sortKey) ?>" <?= $listState['sort'] === $sortKey ? 'selected' : '' ?>><?= $escape($sortLabel) ?></option><?php endforeach; ?></select></label>

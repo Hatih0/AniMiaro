@@ -27,14 +27,7 @@ class AuthController
             return;
         }
 
-        $error = null;
-
-        $this->app->render('auth/login', [
-            'error' => $error,
-            'default_username' => '',
-            'default_password' => '',
-            'csp_nonce' => $this->app->get('csp_nonce')
-        ]);
+        $this->renderLoginForm([], '');
     }
 
     /**
@@ -46,32 +39,30 @@ class AuthController
             return;
         }
 
-        $username = trim((string) ($this->app->request()->data->username ?? ''));
-        $password = (string) ($this->app->request()->data->password ?? '');
+        $request = $this->app->request()->data;
+        $username = is_scalar($request->username ?? null) ? trim((string) $request->username) : '';
+        $password = is_string($request->password ?? null) ? $request->password : '';
 
         // Validation des entrées
-        if (empty($username) || empty($password)) {
-            $this->app->render('auth/login', [
-                'error' => 'Veuillez remplir tous les champs.',
-                'default_username' => $username,
-                'default_password' => '',
-                'csp_nonce' => $this->app->get('csp_nonce')
-            ]);
+        $fieldErrors = [];
+        if ($username === '') $fieldErrors['username'] = 'Saisissez votre nom d’utilisateur.';
+        elseif (strlen($username) > 50) $fieldErrors['username'] = 'Le nom d’utilisateur ne peut pas dépasser 50 caractères.';
+        if ($password === '') $fieldErrors['password'] = 'Saisissez votre mot de passe.';
+        elseif (strlen($password) > 72) $fieldErrors['password'] = 'Le mot de passe ne peut pas dépasser 72 caractères.';
+        if (!$this->hasValidCsrfToken($request->csrf_token ?? null)) {
+            $this->renderLoginForm([], $username, 'Votre session a expiré. Actualisez le formulaire et réessayez.');
+            return;
+        }
+        if ($fieldErrors !== []) {
+            $this->renderLoginForm($fieldErrors, $username);
             return;
         }
 
         // Sanitize input
-        $username = filter_var($username, FILTER_SANITIZE_SPECIAL_CHARS);
-
         $user = $this->userModel->authenticate($username, $password);
 
         if ($user === null || !in_array($user['type'], ['admin', 'veterinaire', 'secretaire', 'client'], true)) {
-            $this->app->render('auth/login', [
-                'error' => 'Identifiants invalides ou accès non autorisé.',
-                'default_username' => $username,
-                'default_password' => '',
-                'csp_nonce' => $this->app->get('csp_nonce')
-            ]);
+            $this->renderLoginForm(['password' => 'Nom d’utilisateur ou mot de passe invalide, ou compte non autorisé.'], $username);
             return;
         }
 
@@ -90,6 +81,30 @@ class AuthController
         $_SESSION['success_message'] = 'Connexion réussie ! Bienvenue ' . $user['username'] . '.';
 
         $this->app->redirect($this->homeForRole($user['type']));
+    }
+
+    private function renderLoginForm(array $fieldErrors, string $username, ?string $error = null): void
+    {
+        $this->app->render('auth/login', [
+            'fieldErrors' => $fieldErrors,
+            'error' => $error,
+            'default_username' => $username,
+            'csrfToken' => $this->getCsrfToken(),
+            'csp_nonce' => $this->app->get('csp_nonce'),
+        ]);
+    }
+
+    private function getCsrfToken(): string
+    {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        return (string) $_SESSION['csrf_token'];
+    }
+
+    private function hasValidCsrfToken($token): bool
+    {
+        $expected = $_SESSION['csrf_token'] ?? null;
+        return is_string($token) && is_string($expected) && hash_equals($expected, $token);
     }
 
     /**

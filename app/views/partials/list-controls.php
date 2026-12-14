@@ -6,7 +6,7 @@ $listCategories = $listCategories ?? [];
 $sortOptions = $listSortOptions ?? [];
 ?>
 <form class="server-list-controls" method="GET" action="<?= $escape(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/') ?>">
-    <label>Recherche <input type="search" name="q" value="<?= $escape($listState['q']) ?>" placeholder="Rechercher…" data-search-debounce></label>
+    <label>Recherche <input type="search" name="q" value="<?= $escape($listState['q']) ?>" maxlength="200" placeholder="Rechercher…" data-search-debounce></label>
     <?php if ($listStatuses): ?><label>Statut <select name="status"><option value="">Tous</option><?php foreach ($listStatuses as $option): ?><option value="<?= $escape($option) ?>" <?= $listState['status'] === (string) $option ? 'selected' : '' ?>><?= $escape($option) ?></option><?php endforeach; ?></select></label><?php endif; ?>
     <?php if ($listCategories): ?><label>Catégorie <select name="category"><option value="">Toutes</option><?php foreach ($listCategories as $option): ?><option value="<?= $escape($option) ?>" <?= $listState['category'] === (string) $option ? 'selected' : '' ?>><?= $escape($option) ?></option><?php endforeach; ?></select></label><?php endif; ?>
     <?php if (!empty($listHasDate)): ?><label>Du <input type="date" name="start_date" value="<?= $escape($listState['start_date']) ?>"></label>

@@ -1,5 +1,6 @@
 <?php
 $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$fieldError = static function (string $key) use ($fieldErrors, $escape): void { if (!empty($fieldErrors[$key])): ?><small class="field-error" role="alert"><?= $escape($fieldErrors[$key]) ?></small><?php endif; };
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -9,6 +10,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
     <title>Créer une facture — AniMiaro</title>
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/client-autocomplete.js" nonce="<?= $escape($csp_nonce ?? '') ?>" defer></script>
+    <script src="/js/form-submit.js" defer></script>
 </head>
 <body>
     <div class="dashboard-container">
@@ -28,7 +30,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                         Aucun service n’est disponible.
                     </div>
                 <?php else: ?>
-                    <form method="POST" action="/secretaire/factures/ajouter" class="register-form">
+                    <form method="POST" action="/secretaire/factures/ajouter" class="register-form" data-disable-on-submit>
                         <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
                         <div
                             class="form-group client-autocomplete"
@@ -49,6 +51,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                 required
                             >
                             <input type="hidden" name="client_key" value="<?= $escape($values['client_key']) ?>" data-client-key>
+                            <?php $fieldError('client_key'); ?>
                             <div class="client-autocomplete-results" data-client-results role="listbox" aria-label="Suggestions de clients" hidden></div>
                             <p class="client-autocomplete-status" data-client-status aria-live="polite">
                                 <?php if (!empty($values['client_key'])): ?>Client sélectionné.<?php else: ?>Saisissez au moins deux caractères.<?php endif; ?>
@@ -58,6 +61,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
 
                         <fieldset class="invoice-service-list">
                             <legend>Services à facturer</legend>
+                            <?php $fieldError('service_ids'); ?>
                             <?php foreach ($services as $service): ?>
                                 <?php $serviceId = (string) $service['id']; ?>
                                 <label class="invoice-service-option">
@@ -68,13 +72,14 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                     <span class="invoice-quantity">
                                         <span>Quantité</span>
                                         <input type="number" name="quantities[<?= (int) $service['id'] ?>]" min="1" max="1000" step="1" value="<?= $escape($values['quantities'][$serviceId] ?? '1') ?>" aria-label="Quantité de <?= $escape($service['name']) ?>">
+                                        <?php if (!empty($fieldErrors['quantities'][$serviceId])): ?><small class="field-error" role="alert"><?= $escape($fieldErrors['quantities'][$serviceId]) ?></small><?php endif; ?>
                                     </span>
                                 </label>
                             <?php endforeach; ?>
                         </fieldset>
 
                         <div class="animal-form-actions">
-                            <button type="submit" class="btn btn-primary">Créer la facture</button>
+                            <button type="submit" class="btn btn-primary" data-submit-label="Création de la facture…">Créer la facture</button>
                             <a class="btn btn-secondary" href="/secretaire/factures">Annuler</a>
                         </div>
                     </form>

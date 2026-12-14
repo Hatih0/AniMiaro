@@ -113,15 +113,15 @@ class AdminController
             return;
         }
 
-        $error = $this->validateServiceValues($values);
-        if ($error !== null) {
-            $this->renderServiceForm(false, null, $values, $error);
+        $fieldErrors = $this->validateServiceValues($values);
+        if ($fieldErrors !== []) {
+            $this->renderServiceForm(false, null, $values, null, $fieldErrors);
             return;
         }
 
         $upload = $this->inspectServiceImageUpload();
         if ($upload['error'] !== null) {
-            $this->renderServiceForm(false, null, $values, $upload['error']);
+            $this->renderServiceForm(false, null, $values, null, ['service_image' => $upload['error']]);
             return;
         }
 
@@ -177,15 +177,15 @@ class AdminController
             return;
         }
 
-        $error = $this->validateServiceValues($values);
-        if ($error !== null) {
-            $this->renderServiceForm(true, $serviceId, $values, $error);
+        $fieldErrors = $this->validateServiceValues($values);
+        if ($fieldErrors !== []) {
+            $this->renderServiceForm(true, $serviceId, $values, null, $fieldErrors);
             return;
         }
 
         $upload = $this->inspectServiceImageUpload();
         if ($upload['error'] !== null) {
-            $this->renderServiceForm(true, $serviceId, $values, $upload['error']);
+            $this->renderServiceForm(true, $serviceId, $values, null, ['service_image' => $upload['error']]);
             return;
         }
 
@@ -559,19 +559,14 @@ class AdminController
         return is_scalar($value) ? trim((string) $value) : '';
     }
 
-    private function validateServiceValues(array $values): ?string
+    private function validateServiceValues(array $values): array
     {
-        if ($values['name'] === '') {
-            return 'Le nom du service est obligatoire.';
-        }
-        if (strlen($values['name']) > 100 || strlen($values['description']) > 2000) {
-            return 'Le nom ou la description dépasse la longueur autorisée.';
-        }
-        if ($values['price'] === '' || !is_numeric($values['price']) || !is_finite((float) $values['price']) || (float) $values['price'] < 0) {
-            return 'Le prix doit être un nombre positif ou nul.';
-        }
-
-        return null;
+        $errors = [];
+        if ($values['name'] === '') $errors['name'] = 'Le nom du service est obligatoire.';
+        elseif (strlen($values['name']) > 100) $errors['name'] = 'Le nom ne peut pas dépasser 100 caractères.';
+        if (strlen($values['description']) > 2000) $errors['description'] = 'La description ne peut pas dépasser 2 000 caractères.';
+        if ($values['price'] === '' || !preg_match('/^\d+(?:\.\d{1,2})?$/', $values['price']) || !is_finite((float) $values['price']) || (float) $values['price'] < 0 || (float) $values['price'] > 1000000000) $errors['price'] = 'Saisissez un prix entre 0 et 1 000 000 000 Ar, avec au plus deux décimales.';
+        return $errors;
     }
 
     private function toServiceData(array $values): array
@@ -605,7 +600,7 @@ class AdminController
         ];
     }
 
-    private function renderServiceForm(bool $isEditing, ?int $serviceId, array $values, ?string $error): void
+    private function renderServiceForm(bool $isEditing, ?int $serviceId, array $values, ?string $error, array $fieldErrors = []): void
     {
         $this->app->render('admin/service-form', [
             'username' => $_SESSION['username'] ?? 'Admin',
@@ -613,6 +608,7 @@ class AdminController
             'serviceId' => $serviceId,
             'values' => $values,
             'error' => $error,
+            'fieldErrors' => $fieldErrors,
             'csrfToken' => $this->getCsrfToken(),
             'imagePath' => $values['image_path'] ?? null,
         ]);

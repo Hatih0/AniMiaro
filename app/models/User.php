@@ -72,6 +72,16 @@ class User
         return (bool) $statement->fetch();
     }
 
+    public function usernameExists(string $username): bool
+    {
+        return (bool) $this->db->runQuery('SELECT 1 FROM user WHERE username = ? LIMIT 1', [$username])->fetch();
+    }
+
+    public function emailExists(string $email): bool
+    {
+        return (bool) $this->db->runQuery('SELECT 1 FROM user WHERE email = ? LIMIT 1', [$email])->fetch();
+    }
+
     public function register(array $data): int
     {
         $this->db->runQuery(

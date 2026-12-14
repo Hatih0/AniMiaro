@@ -8,6 +8,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Archives — AniMiaro</title>
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/form-submit.js" defer></script>
 </head>
 <body>
     <div class="dashboard-container">

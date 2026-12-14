@@ -1,6 +1,7 @@
 <?php
 $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $selected = static fn (string $field, $id): string => (string) ($values[$field] ?? '') === (string) $id ? ' selected' : '';
+$fieldError = static function (string $key) use ($fieldErrors, $escape): void { if (!empty($fieldErrors[$key])): ?><small class="field-error" id="<?= $escape($key) ?>-error" role="alert"><?= $escape($fieldErrors[$key]) ?></small><?php endif; };
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -9,6 +10,7 @@ $selected = static fn (string $field, $id): string => (string) ($values[$field] 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Demander un rendez-vous — AniMiaro</title>
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/form-submit.js" defer></script>
 </head>
 <body>
     <div class="dashboard-container">
@@ -45,7 +47,7 @@ $selected = static fn (string $field, $id): string => (string) ($values[$field] 
                     <div class="alert alert-error" role="alert">Aucun service n’est disponible pour le moment.</div>
                     <a class="btn btn-secondary" href="/mes-rendez-vous">Retour à mes rendez-vous</a>
                 <?php else: ?>
-                    <form method="POST" action="/rendez-vous/demander" class="register-form">
+                    <form method="POST" action="/rendez-vous/demander" class="register-form" data-disable-on-submit>
                         <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
                         <div class="register-fields">
                             <div class="form-group">
@@ -58,6 +60,7 @@ $selected = static fn (string $field, $id): string => (string) ($values[$field] 
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
+                                <?php $fieldError('animal_id'); ?>
                             </div>
                             <div class="form-group">
                                 <label for="veterinarian_id">Vétérinaire <span aria-hidden="true">*</span></label>
@@ -70,6 +73,7 @@ $selected = static fn (string $field, $id): string => (string) ($values[$field] 
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
+                                <?php $fieldError('veterinarian_id'); ?>
                             </div>
                             <div class="form-group">
                                 <label for="service_id">Service <span aria-hidden="true">*</span></label>
@@ -81,19 +85,22 @@ $selected = static fn (string $field, $id): string => (string) ($values[$field] 
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
+                                <?php $fieldError('service_id'); ?>
                             </div>
                             <div class="form-group">
                                 <label for="appointment_date">Date et heure souhaitées <span aria-hidden="true">*</span></label>
                                 <input type="datetime-local" id="appointment_date" name="appointment_date" value="<?= $escape($values['appointment_date']) ?>" min="<?= $escape($minAppointmentDateTime) ?>" required>
+                                <?php $fieldError('appointment_date'); ?>
                             </div>
                             <div class="form-group">
                                 <label for="motif">Motif de la demande</label>
                                 <input id="motif" name="motif" value="<?= $escape($values['motif']) ?>" maxlength="500" placeholder="Facultatif">
+                                <?php $fieldError('motif'); ?>
                             </div>
                         </div>
 
                         <div class="animal-form-actions">
-                            <button type="submit" class="btn btn-primary">Envoyer la demande</button>
+                            <button type="submit" class="btn btn-primary" data-submit-label="Envoi de la demande…">Envoyer la demande</button>
                             <a class="btn btn-secondary" href="/mes-rendez-vous">Annuler</a>
                         </div>
                     </form>

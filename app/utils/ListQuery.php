@@ -68,7 +68,7 @@ final class ListQuery
     public static function state(array $input): array
     {
         return [
-            'q' => self::scalar($input['q'] ?? ''), 'status' => self::scalar($input['status'] ?? ''),
+            'q' => substr(self::scalar($input['q'] ?? ''), 0, 200), 'status' => self::scalar($input['status'] ?? ''),
             'category' => self::scalar($input['category'] ?? ''), 'start_date' => self::validDate($input['start_date'] ?? ''),
             'end_date' => self::validDate($input['end_date'] ?? ''), 'sort' => self::scalar($input['sort'] ?? ''),
             'dir' => strtolower(self::scalar($input['dir'] ?? 'asc')) === 'desc' ? 'desc' : 'asc',

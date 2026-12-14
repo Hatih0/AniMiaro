@@ -59,9 +59,9 @@ class AnimalController
             return;
         }
 
-        $error = $this->validateValues($values);
-        if ($error !== null) {
-            $this->renderForm(false, null, $values, $error);
+        $fieldErrors = $this->validateValues($values);
+        if ($fieldErrors !== []) {
+            $this->renderForm(false, null, $values, null, $fieldErrors);
             return;
         }
 
@@ -109,9 +109,9 @@ class AnimalController
             return;
         }
 
-        $error = $this->validateValues($values);
-        if ($error !== null) {
-            $this->renderForm(true, $animalId, $values, $error);
+        $fieldErrors = $this->validateValues($values);
+        if ($fieldErrors !== []) {
+            $this->renderForm(true, $animalId, $values, null, $fieldErrors);
             return;
         }
 
@@ -239,28 +239,20 @@ class AnimalController
         return is_scalar($value) ? trim((string) $value) : '';
     }
 
-    private function validateValues(array $values): ?string
+    private function validateValues(array $values): array
     {
-        if ($values['name'] === '' || $values['species'] === '') {
-            return 'Le nom et l’espèce sont obligatoires.';
-        }
-
-        if (strlen($values['name']) > 100 || strlen($values['species']) > 100 || strlen($values['sexe']) > 20) {
-            return 'Un ou plusieurs champs dépassent la longueur autorisée.';
-        }
-
+        $errors = [];
+        foreach (['name' => 'Nom', 'species' => 'Espèce'] as $key => $label) if ($values[$key] === '') $errors[$key] = $label . ' obligatoire.';
+        foreach (['name' => 100, 'species' => 100, 'sexe' => 20] as $key => $max) if (strlen($values[$key]) > $max) $errors[$key] = 'Maximum ' . $max . ' caractères.';
         if ($values['age'] !== '') {
             $age = filter_var($values['age'], FILTER_VALIDATE_INT);
-            if ($age === false || $age < 0) {
-                return 'L’âge doit être un nombre entier positif ou nul.';
-            }
+            if ($age === false || $age < 0 || $age > 150) $errors['age'] = 'L’âge doit être un entier compris entre 0 et 150.';
         }
 
-        if ($values['poids'] !== '' && (!is_numeric($values['poids']) || !is_finite((float) $values['poids']) || (float) $values['poids'] < 0)) {
-            return 'Le poids doit être un nombre positif ou nul.';
+        if ($values['poids'] !== '' && (!preg_match('/^\d+(?:\.\d{1,2})?$/', $values['poids']) || !is_finite((float) $values['poids']) || (float) $values['poids'] < 0 || (float) $values['poids'] > 1000)) {
+            $errors['poids'] = 'Le poids doit être compris entre 0 et 1 000 kg, avec au plus deux décimales.';
         }
-
-        return null;
+        return $errors;
     }
 
     private function toAnimalData(array $values): array
@@ -296,13 +288,14 @@ class AnimalController
         ];
     }
 
-    private function renderForm(bool $isEditing, ?int $animalId, array $values, ?string $error): void
+    private function renderForm(bool $isEditing, ?int $animalId, array $values, ?string $error, array $fieldErrors = []): void
     {
         $this->app->render('animals/form', [
             'isEditing' => $isEditing,
             'animalId' => $animalId,
             'values' => $values,
             'error' => $error,
+            'fieldErrors' => $fieldErrors,
             'username' => $_SESSION['username'] ?? 'Client',
             'csrfToken' => $this->getCsrfToken(),
         ]);
