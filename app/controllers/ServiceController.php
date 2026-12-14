@@ -3,16 +3,25 @@
 namespace app\controllers;
 
 use app\models\ServiceModel;
+<<<<<<< HEAD
 use app\utils\ListQuery;
+=======
+use app\models\ProductModel;
+use app\models\OrderModel;
+>>>>>>> fitahiana3
 use Flight;
 
 class ServiceController
 {
     private $serviceModel;
+    private $productModel;
+    private $orderModel;
 
     public function __construct()
     {
         $this->serviceModel = new ServiceModel();
+        $this->productModel = new ProductModel();
+        $this->orderModel = new OrderModel(Flight::app()->db());
     }
 
     // Liste des services
@@ -25,13 +34,58 @@ class ServiceController
         $totalPages = 1;
         $page = 1;
 
+        $productCategories = $this->productModel->getPublishedCategories();
+        $categoryIds = array_map('intval', array_column($productCategories, 'id'));
+        $requestedCategoryId = Flight::request()->query->product_category ?? null;
+        $parsedCategoryId = is_scalar($requestedCategoryId)
+            ? filter_var($requestedCategoryId, FILTER_VALIDATE_INT)
+            : false;
+        $productCategoryId = $parsedCategoryId !== false
+            && in_array((int) $parsedCategoryId, $categoryIds, true)
+            ? (int) $parsedCategoryId
+            : null;
+
+        $pageSizeProducts = 4;
+        $totalProducts = $this->productModel->countPublishedProducts($productCategoryId);
+        $totalProductPages = max(1, (int) ceil($totalProducts / $pageSizeProducts));
+        $requestedProductPage = Flight::request()->query->product_page ?? 1;
+        $productPage = is_scalar($requestedProductPage)
+            ? filter_var($requestedProductPage, FILTER_VALIDATE_INT)
+            : false;
+        $productPage = $productPage === false ? 1 : (int) $productPage;
+        $productPage = min(max(1, $productPage), $totalProductPages);
+        $products = $this->productModel->getPublishedProductsPage(
+            $pageSizeProducts,
+            ($productPage - 1) * $pageSizeProducts,
+            $productCategoryId
+        );
+
+        $currentUser = $this->getCurrentUser();
+        $cartOrder = $currentUser !== null && $currentUser['type'] === 'client'
+            ? $this->orderModel->getDraftForClient((int) $_SESSION['user_id'])
+            : null;
+
         Flight::render('services/index', [
             'services' => $services,
+            'products' => $products,
+            'productCategories' => $productCategories,
+            'totalProducts' => $totalProducts,
+            'productCategoryId' => $productCategoryId,
+            'currentProductPage' => $productPage,
+            'totalProductPages' => $totalProductPages,
             'totalServices' => $totalServices,
             'currentPage' => $page,
             'totalPages' => $totalPages,
+<<<<<<< HEAD
             'listState' => $list['state'], 'listStatuses' => [], 'listCategories' => [],
             'currentUser' => $this->getCurrentUser(),
+=======
+            'currentUser' => $currentUser,
+            'cartOrder' => $cartOrder,
+            'csrfToken' => $this->getCsrfToken(),
+            'cartSuccessMessage' => $this->takeFlash('cart_success_message'),
+            'cartErrorMessage' => $this->takeFlash('cart_error_message'),
+>>>>>>> fitahiana3
             'csp_nonce' => Flight::app()->get('csp_nonce'),
         ]);
     }
@@ -66,5 +120,22 @@ class ServiceController
             'username' => $_SESSION['username'] ?? 'Utilisateur',
             'type' => $_SESSION['user_type'] ?? '',
         ];
+    }
+
+    private function getCsrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['csrf_token'];
+    }
+
+    private function takeFlash(string $key): ?string
+    {
+        $message = $_SESSION[$key] ?? null;
+        unset($_SESSION[$key]);
+
+        return is_string($message) ? $message : null;
     }
 }

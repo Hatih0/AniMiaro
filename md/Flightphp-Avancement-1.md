@@ -21,6 +21,7 @@
 
 ## Vue d'ensemble
 
+<<<<<<< HEAD
 | # | Étape | Statut | Date de fin |
 | --- | --- | --- | --- |
 | 1 | Organisation du binôme | Terminé | 08/12/2026 |
@@ -32,6 +33,19 @@
 | 7 | Authentification et rôles | À faire | … |
 | 8 | Maquettes et retours visuels | À faire | … |
 | 9 | Jalon de fin de séance | À faire | … |
+=======
+| # | Étape                                                | Statut   | Date de fin |
+| - | ----------------------------------------------------- | -------- | ----------- |
+| 1 | Organisation du binôme                               | Terminé | 08/12/2026  |
+| 2 | Environnement installé                               | Terminé | 08/12/2026  |
+| 3 | Premier « Hello » avec Flight                       | Terminé | 08/12/2026  |
+| 4 | Cahier des charges lu et note de recherche commencée | Terminé | 08/12/2026  |
+| 5 | Modèle de données et base SQLite                    | Terminé | 08/12/2026  |
+| 6 | Première entité de bout en bout (clients)           | Terminé | 08/12/2026  |
+| 7 | Authentification et rôles                            | Terminé | 08/12/2026  |
+| 8 | Maquettes et retours visuels                          | À faire | …          |
+| 9 | Jalon de fin de séance                               | À faire | …          |
+>>>>>>> fitahiana3
 
 \---
 
@@ -225,21 +239,35 @@ on a utiliser l architecture MVC (Model,View,Controller) qui est vraiment adapte
 
 ## Étape 8 : Maquettes et retours visuels
 
+<<<<<<< HEAD
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - \[ok\] Messages de succès et d'erreur présents
 - \[ok\] État « liste vide » présent
 - [ ] Indicateur de chargement ou retour après une action
+=======
+* [ok] Croquis ou maquettes des écrans principaux ajoutés au dépôt
+* \[ok] Messages de succès et d'erreur présents
+* \[ok] État « liste vide » présent
+* \[ok] Indicateur de chargement ou retour après une action
+>>>>>>> fitahiana3
 
 **Décisions de design prises (couleurs, polices, composants) :** …
 
-\---
+le police c est du serif elegant et la palete de couleur c est du Beige creme , vert foret fonce , blanc casse , vert sauge et teracotta
 
 ## Étape 9 : Jalon de fin de séance
 
+<<<<<<< HEAD
 - [ ] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` expliquant comment installer et lancer le projet
 - [ ] Base SQLite créée par script
 - [ ] Liste des clients affichée depuis la base
+=======
+* \[ok] Dépôt Git propre, avec un historique de commits lisible
+* \[ok] `README` expliquant comment installer et lancer le projet
+* \[ ok] Base SQLite créée par script
+* \[ ok] Liste des clients affichée depuis la base
+>>>>>>> fitahiana3
 
 **Adresse du dernier commit : …**
 
@@ -249,9 +277,15 @@ on a utiliser l architecture MVC (Model,View,Controller) qui est vraiment adapte
 
 Une ligne par séance de travail.
 
+<<<<<<< HEAD
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 | --- | --- | --- | --- | --- |
 | … | … | … | … | … |
+=======
+| Date       | Durée | Réalisé | Reste à faire | Blocages |
+| ---------- | ------ | --------- | -------------- | -------- |
+| 08/12/2026 | …     | …        | …             | …       |
+>>>>>>> fitahiana3
 
 \---
 

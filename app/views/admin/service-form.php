@@ -69,4 +69,15 @@ $fieldError = static function (string $key) use ($fieldErrors, $escape): void { 
         </main>
     </div>
 </body>
+<script>
+document.querySelectorAll('form').forEach(function (form) {
+    form.addEventListener('submit', function () {
+        var button = form.querySelector('button[type="submit"]');
+        if (button) {
+            button.disabled = true;
+            button.textContent = 'Enregistrement...';
+        }
+    });
+});
+</script>
 </html>

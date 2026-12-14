@@ -100,20 +100,27 @@ class InvoiceModel
         )->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function createInvoice(string $clientType, int $clientId, array $quantities): ?int
+    public function getProducts(): array
     {
-        if (!in_array($clientType, ['account', 'partial'], true) || $quantities === []) {
+        return $this->db->runQuery(
+            'SELECT id, name, price FROM product WHERE is_published = 1 ORDER BY name, id'
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function createInvoice(
+        string $clientType,
+        int $clientId,
+        array $quantities,
+        array $productQuantities = []
+    ): ?int {
+        if (!in_array($clientType, ['account', 'partial'], true) || ($quantities === [] && $productQuantities === [])) {
             return null;
         }
 
-        $validatedQuantities = [];
-        foreach ($quantities as $serviceId => $quantity) {
-            $validServiceId = filter_var($serviceId, FILTER_VALIDATE_INT);
-            $validQuantity = filter_var($quantity, FILTER_VALIDATE_INT);
-            if ($validServiceId === false || $validServiceId < 1 || $validQuantity === false || $validQuantity < 1 || $validQuantity > 1000) {
-                return null;
-            }
-            $validatedQuantities[(int) $validServiceId] = (int) $validQuantity;
+        $validatedServiceQuantities = $this->validateQuantities($quantities);
+        $validatedProductQuantities = $this->validateQuantities($productQuantities);
+        if ($validatedServiceQuantities === null || $validatedProductQuantities === null) {
+            return null;
         }
 
         $this->db->beginTransaction();
@@ -124,6 +131,7 @@ class InvoiceModel
                 return null;
             }
 
+<<<<<<< HEAD
             $serviceIds = array_keys($validatedQuantities);
             $placeholders = implode(',', array_fill(0, count($serviceIds), '?'));
             $services = $this->db->runQuery(
@@ -131,6 +139,11 @@ class InvoiceModel
                 $serviceIds
             )->fetchAll(PDO::FETCH_ASSOC);
             if (count($services) !== count($validatedQuantities)) {
+=======
+            $services = $this->getPricedItems('service', $validatedServiceQuantities);
+            $products = $this->getPricedItems('product', $validatedProductQuantities);
+            if ($services === null || $products === null) {
+>>>>>>> fitahiana3
                 $this->db->rollBack();
                 return null;
             }
@@ -144,17 +157,40 @@ class InvoiceModel
             );
             $invoiceId = (int) $this->db->lastInsertId();
             $total = 0.0;
+            $lineItems = [];
 
             foreach ($services as $service) {
                 $serviceId = (int) $service['id'];
-                $quantity = $validatedQuantities[$serviceId];
-                $unitPrice = round((float) $service['price'], 2);
-                $subtotal = round($unitPrice * $quantity, 2);
-                $total = round($total + $subtotal, 2);
+                $lineItems[] = [
+                    'service_id' => $serviceId,
+                    'product_id' => null,
+                    'quantity' => $validatedServiceQuantities[$serviceId],
+                    'unit_price' => round((float) $service['price'], 2),
+                ];
+            }
+            foreach ($products as $product) {
+                $productId = (int) $product['id'];
+                $lineItems[] = [
+                    'service_id' => null,
+                    'product_id' => $productId,
+                    'quantity' => $validatedProductQuantities[$productId],
+                    'unit_price' => round((float) $product['price'], 2),
+                ];
+            }
 
+            foreach ($lineItems as $item) {
+                $subtotal = round($item['unit_price'] * $item['quantity'], 2);
+                $total = round($total + $subtotal, 2);
                 $this->db->runQuery(
-                    'INSERT INTO invoice_detail (invoice_id, service_id, quantity, unit_price, subtotal) VALUES (?, ?, ?, ?, ?)',
-                    [$invoiceId, $serviceId, $quantity, $unitPrice, $subtotal]
+                    'INSERT INTO invoice_detail (invoice_id, service_id, product_id, quantity, unit_price, subtotal) VALUES (?, ?, ?, ?, ?, ?)',
+                    [
+                        $invoiceId,
+                        $item['service_id'],
+                        $item['product_id'],
+                        $item['quantity'],
+                        $item['unit_price'],
+                        $subtotal,
+                    ]
                 );
             }
 
@@ -171,6 +207,46 @@ class InvoiceModel
             }
             throw $exception;
         }
+    }
+
+    private function validateQuantities(array $quantities): ?array
+    {
+        $validated = [];
+        foreach ($quantities as $itemId => $quantity) {
+            $validItemId = filter_var($itemId, FILTER_VALIDATE_INT);
+            $validQuantity = filter_var($quantity, FILTER_VALIDATE_INT);
+            if (
+                $validItemId === false || $validItemId < 1
+                || $validQuantity === false || $validQuantity < 1 || $validQuantity > 1000
+            ) {
+                return null;
+            }
+            $validated[(int) $validItemId] = (int) $validQuantity;
+        }
+
+        return $validated;
+    }
+
+    private function getPricedItems(string $table, array $quantities): ?array
+    {
+        if (!in_array($table, ['service', 'product'], true)) {
+            throw new \InvalidArgumentException('Type d’article non autorisé.');
+        }
+        if ($quantities === []) {
+            return [];
+        }
+
+        $itemIds = array_keys($quantities);
+        $placeholders = implode(',', array_fill(0, count($itemIds), '?'));
+        $where = $table === 'product'
+            ? ' WHERE is_published = 1 AND id IN (' . $placeholders . ')'
+            : ' WHERE id IN (' . $placeholders . ')';
+        $items = $this->db->runQuery(
+            'SELECT id, price FROM ' . $table . $where,
+            $itemIds
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        return count($items) === count($quantities) ? $items : null;
     }
 
     public function getUnbilledAppointments(): array
@@ -216,7 +292,7 @@ class InvoiceModel
             );
             $invoiceId = (int) $this->db->lastInsertId();
             $this->db->runQuery(
-                'INSERT INTO invoice_detail (invoice_id, service_id, appointment_id, quantity, unit_price, subtotal) VALUES (?, ?, ?, 1, ?, ?)',
+                'INSERT INTO invoice_detail (invoice_id, service_id, product_id, appointment_id, quantity, unit_price, subtotal) VALUES (?, ?, NULL, ?, 1, ?, ?)',
                 [$invoiceId, (int) $appointment['service_id'], $appointmentId, $unitPrice, $unitPrice]
             );
             $this->db->commit();
@@ -251,8 +327,10 @@ class InvoiceModel
             $parameters[] = $filters['client_id'];
         }
         if (($filters['payment_status'] ?? 'all') === 'paid') {
+            $conditions[] = "i.status <> 'annulee'";
             $conditions[] = '(i.total_amount <= 0 OR COALESCE(pay.paid_amount, 0) >= i.total_amount)';
         } elseif (($filters['payment_status'] ?? 'all') === 'unpaid') {
+            $conditions[] = "i.status <> 'annulee'";
             $conditions[] = 'COALESCE(pay.paid_amount, 0) < i.total_amount';
         }
 
@@ -260,8 +338,11 @@ class InvoiceModel
         $sql = "SELECT i.id, i.reference, i.invoice_date, i.total_amount, i.client_id, i.client_partielle_id,
                     COALESCE(NULLIF(TRIM(COALESCE(c.prenom, '') || ' ' || COALESCE(c.nom, '')), ''), c.username, cp.full_name) AS client_name,
                     COALESCE(pay.paid_amount, 0) AS paid_amount,
-                    MAX(i.total_amount - COALESCE(pay.paid_amount, 0), 0) AS remaining_amount,
+                    CASE WHEN i.status = 'annulee' THEN 0
+                        ELSE MAX(i.total_amount - COALESCE(pay.paid_amount, 0), 0)
+                    END AS remaining_amount,
                     CASE
+                        WHEN i.status = 'annulee' THEN 'annulee'
                         WHEN i.total_amount <= 0 OR COALESCE(pay.paid_amount, 0) >= i.total_amount THEN 'payee'
                         WHEN COALESCE(pay.paid_amount, 0) > 0 THEN 'partielle'
                         ELSE 'impayee'
@@ -276,9 +357,17 @@ class InvoiceModel
                     GROUP BY invoice_id
                 ) pay ON pay.invoice_id = i.id
                 LEFT JOIN (
-                    SELECT d.invoice_id, GROUP_CONCAT(s.name || ' × ' || d.quantity, ', ') AS service_summary
+                    SELECT d.invoice_id,
+                        GROUP_CONCAT(
+                            CASE
+                                WHEN d.product_id IS NOT NULL THEN 'Produit : ' || p.name
+                                ELSE s.name
+                            END || ' × ' || d.quantity,
+                            ', '
+                        ) AS service_summary
                     FROM invoice_detail d
-                    JOIN service s ON s.id = d.service_id
+                    LEFT JOIN service s ON s.id = d.service_id
+                    LEFT JOIN product p ON p.id = d.product_id
                     GROUP BY d.invoice_id
                 ) details ON details.invoice_id = i.id
                 $where
@@ -293,8 +382,11 @@ class InvoiceModel
             "SELECT i.id, i.reference, i.invoice_date, i.total_amount, i.client_id, i.client_partielle_id,
                     COALESCE(NULLIF(TRIM(COALESCE(c.prenom, '') || ' ' || COALESCE(c.nom, '')), ''), c.username, cp.full_name) AS client_name,
                     COALESCE(pay.paid_amount, 0) AS paid_amount,
-                    MAX(i.total_amount - COALESCE(pay.paid_amount, 0), 0) AS remaining_amount,
+                    CASE WHEN i.status = 'annulee' THEN 0
+                        ELSE MAX(i.total_amount - COALESCE(pay.paid_amount, 0), 0)
+                    END AS remaining_amount,
                     CASE
+                        WHEN i.status = 'annulee' THEN 'annulee'
                         WHEN i.total_amount <= 0 OR COALESCE(pay.paid_amount, 0) >= i.total_amount THEN 'payee'
                         WHEN COALESCE(pay.paid_amount, 0) > 0 THEN 'partielle'
                         ELSE 'impayee'
@@ -316,7 +408,14 @@ class InvoiceModel
         }
 
         $invoice['items'] = $this->db->runQuery(
-            'SELECT d.quantity, d.unit_price, d.subtotal, s.name AS service_name FROM invoice_detail d JOIN service s ON s.id = d.service_id WHERE d.invoice_id = ? ORDER BY d.id',
+            "SELECT d.quantity, d.unit_price, d.subtotal,
+                    COALESCE(s.name, p.name) AS item_name,
+                    CASE WHEN d.product_id IS NOT NULL THEN 'Produit' ELSE 'Service' END AS item_type
+             FROM invoice_detail d
+             LEFT JOIN service s ON s.id = d.service_id
+             LEFT JOIN product p ON p.id = d.product_id
+             WHERE d.invoice_id = ?
+             ORDER BY d.id",
             [$invoiceId]
         )->fetchAll(PDO::FETCH_ASSOC);
         $invoice['payments'] = $this->db->runQuery(
@@ -337,10 +436,14 @@ class InvoiceModel
         $this->db->beginTransaction();
         try {
             $invoice = $this->db->runQuery(
-                'SELECT i.total_amount, COALESCE(SUM(p.amount), 0) AS paid_amount FROM invoice i LEFT JOIN payment_mere p ON p.invoice_id = i.id WHERE i.id = ? GROUP BY i.id',
+                'SELECT i.total_amount, i.status, COALESCE(SUM(p.amount), 0) AS paid_amount
+                 FROM invoice i
+                 LEFT JOIN payment_mere p ON p.invoice_id = i.id
+                 WHERE i.id = ?
+                 GROUP BY i.id',
                 [$invoiceId]
             )->fetch(PDO::FETCH_ASSOC);
-            if (!$invoice) {
+            if (!$invoice || $invoice['status'] === 'annulee') {
                 $this->db->rollBack();
                 return false;
             }
@@ -382,7 +485,8 @@ class InvoiceModel
                 SELECT invoice_id, SUM(amount) AS paid_amount
                 FROM payment_mere
                 GROUP BY invoice_id
-             ) pay ON pay.invoice_id = i.id'
+             ) pay ON pay.invoice_id = i.id
+             WHERE i.status <> \'annulee\''
         )->fetch(PDO::FETCH_ASSOC);
     }
 }

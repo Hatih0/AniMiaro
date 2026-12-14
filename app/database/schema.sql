@@ -42,6 +42,28 @@ CREATE TABLE service (
     deleted_at DATETIME
 );
 
+-- Catégories des produits vendus par la clinique
+CREATE TABLE categorie_produit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE
+);
+
+-- Produits vendus par la clinique
+CREATE TABLE product (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    description TEXT,
+    price NUMERIC NOT NULL CHECK (price >= 0),
+    categorie_produit_id INTEGER NOT NULL,
+    image_path TEXT,
+    is_published INTEGER NOT NULL DEFAULT 1 CHECK (is_published IN (0, 1)),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at DATETIME,
+    FOREIGN KEY (categorie_produit_id) REFERENCES categorie_produit(id)
+);
+CREATE INDEX product_category_published_idx
+    ON product(categorie_produit_id, is_published);
+
 -- 4. Table des animaux
 CREATE TABLE animal_client (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -98,20 +120,63 @@ CREATE TABLE invoice (
 CREATE TABLE invoice_detail (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     invoice_id INTEGER NOT NULL,
-    service_id INTEGER NOT NULL,
+    service_id INTEGER,
+    product_id INTEGER,
     appointment_id INTEGER,
     quantity INTEGER NOT NULL DEFAULT 1,
     unit_price NUMERIC NOT NULL,
     subtotal NUMERIC NOT NULL,
 
+    CHECK (
+        (service_id IS NOT NULL AND product_id IS NULL)
+        OR (service_id IS NULL AND product_id IS NOT NULL)
+    ),
+    CHECK (appointment_id IS NULL OR service_id IS NOT NULL),
     FOREIGN KEY (invoice_id) REFERENCES invoice(id),
     FOREIGN KEY (service_id) REFERENCES service(id),
+    FOREIGN KEY (product_id) REFERENCES product(id),
     FOREIGN KEY (appointment_id) REFERENCES appointment(id)
 );
 
 CREATE UNIQUE INDEX invoice_detail_appointment_unique
     ON invoice_detail(appointment_id)
     WHERE appointment_id IS NOT NULL;
+CREATE INDEX invoice_detail_product_idx
+    ON invoice_detail(product_id)
+    WHERE product_id IS NOT NULL;
+
+-- 7. Commandes en ligne et instantanés de prix
+CREATE TABLE "Order" (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_id INTEGER NOT NULL,
+    invoice_id INTEGER UNIQUE,
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'validated', 'delivered', 'cancelled')),
+    total_amount NUMERIC NOT NULL DEFAULT 0 CHECK (total_amount >= 0),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (client_id) REFERENCES user(id),
+    FOREIGN KEY (invoice_id) REFERENCES invoice(id)
+);
+
+CREATE TABLE "OrderLine" (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 1000),
+    unit_price NUMERIC NOT NULL CHECK (unit_price >= 0),
+    subtotal NUMERIC NOT NULL CHECK (subtotal >= 0),
+    UNIQUE (order_id, product_id),
+    FOREIGN KEY (order_id) REFERENCES "Order"(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX one_draft_order_per_client_idx
+    ON "Order"(client_id)
+    WHERE status = 'draft';
+CREATE INDEX order_status_created_idx
+    ON "Order"(status, created_at);
+CREATE INDEX order_line_product_idx
+    ON "OrderLine"(product_id);
 
 -- 8. Paiements
 CREATE TABLE payment_mere (

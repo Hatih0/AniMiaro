@@ -96,7 +96,23 @@ class ServiceModel
     public function deleteIfUnused(int $id): bool
     {
         $statement = $this->db->runQuery(
-            'DELETE FROM service WHERE id = ? AND NOT EXISTS (SELECT 1 FROM appointment WHERE service_id = service.id) AND NOT EXISTS (SELECT 1 FROM invoice_detail WHERE service_id = service.id)',
+            'UPDATE service SET deleted_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND deleted_at IS NULL
+               AND NOT EXISTS (SELECT 1 FROM appointment WHERE service_id = service.id)
+               AND NOT EXISTS (SELECT 1 FROM invoice_detail WHERE service_id = service.id)',
+            [$id]
+        );
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function purgeIfUnused(int $id): bool
+    {
+        $statement = $this->db->runQuery(
+            'DELETE FROM service
+             WHERE id = ? AND deleted_at IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM appointment WHERE service_id = service.id)
+               AND NOT EXISTS (SELECT 1 FROM invoice_detail WHERE service_id = service.id)',
             [$id]
         );
 
