@@ -1,0 +1,1 @@
+{"type":"password_reset","email":"client1@gmail.com","link":"http://localhost:8000/reinitialiser-mot-de-passe?token=94d2ada19976d407255837546a18be2f3c5571d9e431b899d7005cd58845cee0","created_at":"2026-12-14T10:28:08+00:00"}
