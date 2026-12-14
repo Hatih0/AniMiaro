@@ -162,7 +162,7 @@ Les comptes de démonstration du fichier de données sont considérés comme dé
 - [X] `schema.sql` et `seed.sql` à jour
 - [X] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit :** https://github.com/Hatih0/AniMiaro/commit/501f2a5cbc81e3c52d5936996016e86c7ada6c35
 
 ---
 
