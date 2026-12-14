@@ -53,11 +53,17 @@
             </form>
 
             <div class="login-footer">
-                <p>Pas encore de compte ? <a href="/inscription">Cr√©er un compte client</a></p>
+                <p><a href="/mot-de-passe-oublie">Mot de passe oubli√© ?</a></p>
+                <form method="post" action="/renvoyer-verification" class="login-form">
+                    <div class="form-group">
+                        <label for="resend-email">Adresse e-mail pour renvoyer le lien</label>
+                        <input type="email" id="resend-email" name="email" autocomplete="email" required>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Renvoyer le lien de v√©rification</button>
+                </form>
+                <p>Pas encore de compte ? <a href="/inscription">Cr?er un compte client</a></p>
             </div>
         </div>
     </div>
 </body>
 </html>
-
-<p><a href='/mot-de-passe-oublie'>Mot de passe oubliÈ ?</a></p><form method='post' action='/renvoyer-verification'><label for='resend-email'>Adresse e-mail</label><input type='email' id='resend-email' name='email' required><button type='submit'>Renvoyer le lien de vÈrification</button></form>
