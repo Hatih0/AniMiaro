@@ -187,7 +187,12 @@ class AdminController
         }
 
         $status = $this->inputString($this->app->request()->data->status ?? '');
-        $result = $this->orderModel->changeStatusByAdmin((int) $orderId, $status);
+        $changedBy = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
+        $result = $this->orderModel->changeStatusByAdmin(
+            (int) $orderId,
+            $status,
+            $changedBy !== false ? (int) $changedBy : null
+        );
         if ($result === 'updated') {
             $_SESSION['success_message'] = 'Le statut de la commande a été mis à jour.';
         } elseif ($result === 'has_payments') {

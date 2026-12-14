@@ -18,6 +18,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                     <span class="user-info">Bonjour, <?= $escape($username) ?></span>
                     <a class="btn btn-secondary btn-small" href="/?store_category=products#shop">Produits</a>
                     <a class="btn btn-secondary btn-small" href="/mes-rendez-vous">Mes rendez-vous</a>
+                    <a class="btn btn-secondary btn-small" href="/mes-commandes">Mes commandes</a>
                     <a class="btn btn-primary btn-small" href="/mes-animaux/ajouter">Ajouter un animal</a>
                     <a class="btn btn-secondary btn-small" href="/logout">Déconnexion</a>
                 </nav>
@@ -43,6 +44,17 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                 <?php if (!empty($errorMessage)): ?>
                     <div class="alert alert-error" role="alert"><?= $escape($errorMessage) ?></div>
                 <?php endif; ?>
+
+                <section class="admin-welcome" aria-label="Accès rapide à mon espace">
+                    <h3>Mon espace</h3>
+                    <p>Votre espace est disponible dès votre connexion, même avant votre première commande.</p>
+                    <div class="animal-form-actions">
+                        <a class="btn btn-primary" href="/mes-animaux/ajouter">Ajouter un animal</a>
+                        <a class="btn btn-secondary" href="/rendez-vous/demander">Demander un rendez-vous</a>
+                        <a class="btn btn-secondary" href="/mes-commandes"><?= count($orders) ?> commande<?= count($orders) > 1 ? 's' : '' ?></a>
+                        <a class="btn btn-secondary" href="/mes-rendez-vous"><?= count($appointments) ?> rendez-vous</a>
+                    </div>
+                </section>
 
                 <?php if (empty($animals)): ?>
                     <div class="empty-state">

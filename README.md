@@ -40,6 +40,15 @@ Tous les comptes utilisent le mot de passe `password`.
 - Paiements, tableau de bord et filtres de factures.
 - Recherche, tri et filtres côté serveur pour les commandes administrateur.
 - Suppression logique des produits et services inutilisés.
+- Historique chronologique des changements de statut des commandes.
+
+## Migration de l'historique des commandes
+
+Sur une base déjà créée, exécuter :
+
+```bash
+php app/scripts/migrate_order_status_history.php
+```
 
 ## Structure
 

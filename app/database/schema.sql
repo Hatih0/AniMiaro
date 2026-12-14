@@ -176,6 +176,20 @@ CREATE INDEX order_status_created_idx
 CREATE INDEX order_line_product_idx
     ON "OrderLine"(product_id);
 
+-- Historique des changements de statut des commandes
+CREATE TABLE order_status_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL,
+    old_status TEXT NOT NULL,
+    new_status TEXT NOT NULL,
+    changed_by INTEGER,
+    changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (order_id) REFERENCES "Order"(id) ON DELETE CASCADE,
+    FOREIGN KEY (changed_by) REFERENCES user(id)
+);
+CREATE INDEX order_status_history_order_idx
+    ON order_status_history(order_id, changed_at);
+
 -- 8. Paiements
 CREATE TABLE payment_mere (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

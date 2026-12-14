@@ -282,6 +282,7 @@ class OrderModel
         }
 
         $order['items'] = $this->getLines($orderId);
+        $order['statusHistory'] = $this->getStatusHistory($orderId);
 
         return $order;
     }
@@ -355,11 +356,12 @@ class OrderModel
         }
 
         $order['items'] = $this->getLines($orderId);
+        $order['statusHistory'] = $this->getStatusHistory($orderId);
 
         return $order;
     }
 
-    public function changeStatusByAdmin(int $orderId, string $newStatus): string
+    public function changeStatusByAdmin(int $orderId, string $newStatus, ?int $changedBy = null): string
     {
         $transitions = [
             'draft' => ['cancelled'],
@@ -409,6 +411,11 @@ class OrderModel
                 'UPDATE "Order" SET status = ? WHERE id = ?',
                 [$newStatus, $orderId]
             );
+            $this->db->runQuery(
+                'INSERT INTO order_status_history (order_id, old_status, new_status, changed_by)
+                 VALUES (?, ?, ?, ?)',
+                [$orderId, $order['status'], $newStatus, $changedBy]
+            );
             $this->db->commit();
 
             return 'updated';
@@ -418,6 +425,19 @@ class OrderModel
             }
             throw $exception;
         }
+    }
+
+    private function getStatusHistory(int $orderId): array
+    {
+        return $this->db->runQuery(
+            'SELECT h.id, h.old_status, h.new_status, h.changed_at,
+                    COALESCE(NULLIF(TRIM(COALESCE(u.prenom, \'\') || \' \' || COALESCE(u.nom, \'\')), \'\'), u.username) AS changed_by_name
+             FROM order_status_history h
+             LEFT JOIN user u ON u.id = h.changed_by
+             WHERE h.order_id = ?
+             ORDER BY h.changed_at ASC, h.id ASC',
+            [$orderId]
+        )->fetchAll(PDO::FETCH_ASSOC);
     }
 
     private function getLines(int $orderId): array

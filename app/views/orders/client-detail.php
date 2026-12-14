@@ -63,6 +63,27 @@ $invoiceStatusLabels = [
                     <p>Le paiement de cette facture peut être effectué auprès du secrétariat de la clinique.</p>
                 <?php endif; ?>
             </section>
+            <section class="table-container invoice-detail">
+                <h3>Historique des changements de statut</h3>
+                <?php if (empty($order['statusHistory'])): ?>
+                    <p>Aucun changement de statut enregistré.</p>
+                <?php else: ?>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead><tr><th>Ancien statut</th><th>Nouveau statut</th><th>Date</th></tr></thead>
+                            <tbody>
+                                <?php foreach ($order['statusHistory'] as $history): ?>
+                                    <tr>
+                                        <td><?= $escape($statusLabels[$history['old_status']] ?? 'Inconnu') ?></td>
+                                        <td><?= $escape($statusLabels[$history['new_status']] ?? 'Inconnu') ?></td>
+                                        <td><?= $escape(date('d/m/Y H:i', strtotime($history['changed_at']))) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </section>
         </div>
     </main>
 </body>

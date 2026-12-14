@@ -3,17 +3,23 @@
 namespace app\controllers;
 
 use app\models\AnimalModel;
+use app\models\AppointmentModel;
+use app\models\OrderModel;
 use flight\Engine;
 
 class AnimalController
 {
     private Engine $app;
     private AnimalModel $animalModel;
+    private AppointmentModel $appointmentModel;
+    private OrderModel $orderModel;
 
     public function __construct(Engine $app)
     {
         $this->app = $app;
         $this->animalModel = new AnimalModel($app->db());
+        $this->appointmentModel = new AppointmentModel($app->db());
+        $this->orderModel = new OrderModel($app->db());
     }
 
     public function index(): void
@@ -29,6 +35,8 @@ class AnimalController
 
         $this->app->render('animals/index', [
             'animals' => $this->animalModel->getForOwner($ownerId),
+            'appointments' => $this->appointmentModel->getForClient($ownerId),
+            'orders' => $this->orderModel->getOrdersForClient($ownerId),
             'username' => $_SESSION['username'] ?? 'Client',
             'successMessage' => $successMessage,
             'errorMessage' => $errorMessage,
