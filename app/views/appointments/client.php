@@ -24,6 +24,7 @@ $statusLabels = [
                 <nav class="header-nav" aria-label="Navigation client">
                     <span class="user-info">Bonjour, <?= $escape($username) ?></span>
                     <a class="btn btn-secondary btn-small" href="/mes-animaux">Mes animaux</a>
+                    <a class="btn btn-secondary btn-small" href="/profil">Mon profil</a>
                     <a class="btn btn-primary btn-small" href="/rendez-vous/demander">Demander un rendez-vous</a>
                     <a class="btn btn-secondary btn-small" href="/logout">Déconnexion</a>
                 </nav>

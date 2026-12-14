@@ -24,6 +24,7 @@ $roleLabels = [
                 <?php elseif ($currentUser['type'] === 'admin'): ?>
                     <a class="site-button" href="/admin">Administration</a>
                 <?php endif; ?>
+                <a class="site-button site-button-secondary" href="/profil">Mon profil</a>
                 <a class="site-button site-button-secondary" href="/logout">Déconnexion</a>
             <?php else: ?>
                 <a class="site-button site-button-secondary" href="/login">Se connecter</a>

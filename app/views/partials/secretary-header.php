@@ -7,6 +7,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
         <nav class="header-nav" aria-label="Navigation secrétaire">
             <span class="user-info"><?= $escape($username) ?></span>
             <a class="btn btn-secondary btn-small" href="/">Site vitrine</a>
+            <a class="btn btn-secondary btn-small" href="/profil">Mon profil</a>
             <a class="btn btn-secondary btn-small" href="/logout">Déconnexion</a>
         </nav>
     </div>

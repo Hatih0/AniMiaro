@@ -38,6 +38,9 @@ $router->group('', function(Router $router) use ($app) {
     $userController = new UserController($app);
     $router->get('/inscription', [$userController, 'showRegistrationForm']);
     $router->post('/inscription', [$userController, 'register']);
+    $router->get('/profil', [$userController, 'showProfile']);
+    $router->post('/profil/informations', [$userController, 'updateProfile']);
+    $router->post('/profil/mot-de-passe', [$userController, 'updatePassword']);
 
     // Espace d'administration
     $adminController = new AdminController($app);
