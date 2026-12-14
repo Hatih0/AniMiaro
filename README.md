@@ -1,4 +1,3 @@
-
 # AniMiaro
 
 AniMiaro est une application web de gestion de clinique vétérinaire développée avec FlightPHP et SQLite.
@@ -86,8 +85,8 @@ php tests/security_level3_part1.php
 - `app/database` : schéma, données de démonstration et base SQLite.
 - `public` : racine web publique.
 
-
-### Fonction non terminé : 
+### Fonction non terminé :
 
 - mot de passe oublié
 - test de securité partie 1
+- journal des actions sensibles
