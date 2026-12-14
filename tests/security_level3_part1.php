@@ -136,6 +136,7 @@ if (!copy($databaseFile, $tempDatabase)) {
         }
     }
     unset($testDb);
+    gc_collect_cycles();
     @unlink($tempDatabase);
 }
 
