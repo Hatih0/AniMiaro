@@ -17,6 +17,7 @@ $roleLabels = [
                     <span class="site-role"><?= $escape($roleLabels[$currentUser['type']] ?? 'Utilisateur') ?></span>
                 </span>
                 <?php if ($currentUser['type'] === 'client'): ?>
+                    <a class="site-button site-button-secondary" href="/profil">Mon profil</a>
                     <a class="site-button site-button-secondary" href="/?store_category=products#shop">Produits</a>
                     <a class="site-button" href="/mes-animaux">Mon espace</a>
                     <a class="site-button site-button-secondary" href="/mes-rendez-vous">Mes rendez-vous</a>

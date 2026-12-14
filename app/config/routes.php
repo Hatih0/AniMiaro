@@ -45,15 +45,24 @@ $router->group('', function(Router $router) use ($app) {
     $router->get('/login', [$authController, 'showLoginForm']);
     $router->post('/login', [$authController, 'login']);
     $router->get('/logout', [$authController, 'logout']);
+    $router->get('/mot-de-passe-oublie', [$authController, 'forgotForm']);
+    $router->post('/mot-de-passe-oublie', [$authController, 'requestReset']);
+    $router->get('/reinitialiser-mot-de-passe', [$authController, 'resetForm']);
+    $router->post('/reinitialiser-mot-de-passe', [$authController, 'resetPassword']);
+    $router->get('/verifier-email', [$authController, 'verifyEmail']);
+    $router->post('/renvoyer-verification', [$authController, 'resendVerification']);
 
     // Inscription des clients
     $userController = new UserController($app);
     $router->get('/inscription', [$userController, 'showRegistrationForm']);
     $router->post('/inscription', [$userController, 'register']);
+    $router->get('/profil', [$userController, 'showProfile']);
+    $router->post('/profil/e-mail', [$userController, 'requestEmailChange']);
 
     // Espace d'administration
     $adminController = new AdminController($app);
     $router->get('/admin', [$adminController, 'dashboard']);
+    $router->get('/admin/journal', [$adminController, 'auditJournal']);
     $router->get('/admin/clients', [$adminController, 'clients']);
     $router->get('/admin/veterinaires', [$adminController, 'veterinarians']);
     $router->get('/admin/secretaires', [$adminController, 'secretaries']);
@@ -82,6 +91,7 @@ $router->group('', function(Router $router) use ($app) {
     $router->post('/admin/veterinaires/@id:[0-9]+/supprimer', [$adminController, 'deleteVeterinarian']);
     $router->get('/admin/stagiaires/@id:[0-9]+/supprimer', [$adminController, 'confirmTraineeDeletion']);
     $router->post('/admin/stagiaires/@id:[0-9]+/supprimer', [$adminController, 'deleteTrainee']);
+    $router->post('/admin/personnes/@id:[0-9]+/role', [$adminController, 'changeStaffRole']);
 
     // Facturation : gestion par le secrétariat et consultation par l'administration
     $invoiceController = new InvoiceController($app);

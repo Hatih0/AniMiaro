@@ -148,4 +148,27 @@ class AdminModel
 
         return $statement->rowCount() > 0;
     }
+
+    public function getRoleForUser(int $userId): ?string
+    {
+        $row = $this->db->runQuery('SELECT r.name FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ?', [$userId])->fetch();
+        return $row['name'] ?? null;
+    }
+
+    public function changeStaffRole(int $userId, string $oldRole, string $newRole): bool
+    {
+        if (!in_array($oldRole, ['veterinaire', 'secretaire', 'stagiaire'], true)
+            || !in_array($newRole, ['veterinaire', 'secretaire', 'stagiaire'], true)
+            || $oldRole === $newRole) {
+            return false;
+        }
+        $statement = $this->db->runQuery(
+            'UPDATE user
+             SET role_id = (SELECT id FROM role WHERE name = ?)
+             WHERE id = ? AND role_id = (SELECT id FROM role WHERE name = ?)',
+            [$newRole, $userId, $oldRole]
+        );
+
+        return $statement->rowCount() > 0;
+    }
 }

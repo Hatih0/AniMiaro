@@ -13,10 +13,15 @@ AniMiaro est une application web de gestion de clinique vétérinaire développ�
 composer install
 php app/scripts/init_database.php
 php app/scripts/migrate_soft_deletes.php
+php app/scripts/migrate_security_part1.php
 composer start
 ```
 
 Ouvrir ensuite `http://localhost:8000`.
+
+Les e-mails de réinitialisation et de vérification sont simulés : les liens sont ajoutés dans `var/mail.log` (à garder privé). Les jetons expirent après une heure pour une réinitialisation et 24 heures pour une vérification. Ils sont aléatoires, hachés en base, à usage unique; les demandes sont limitées à trois par compte et par heure. Les nouveaux comptes doivent vérifier leur adresse avant de se connecter. Les comptes du seed sont déjà vérifiés.
+
+Le journal des actions sensibles est disponible pour les administrateurs à `/admin/journal`.
 
 Pour recréer entièrement la base, arrêter l'application puis supprimer `app/database/database.sqlite`, puis relancer `php app/scripts/init_database.php`. La base est créée à partir de `app/database/schema.sql` et `app/database/seed.sql`.
 

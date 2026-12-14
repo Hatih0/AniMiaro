@@ -53,6 +53,14 @@
             </form>
 
             <div class="login-footer">
+                <p><a href="/mot-de-passe-oublie">Mot de passe oublié ?</a></p>
+                <form method="post" action="/renvoyer-verification" class="login-form">
+                    <div class="form-group">
+                        <label for="resend-email">Adresse e-mail pour renvoyer le lien</label>
+                        <input type="email" id="resend-email" name="email" autocomplete="email" required>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Renvoyer le lien de vérification</button>
+                </form>
                 <p>Pas encore de compte ? <a href="/inscription">Créer un compte client</a></p>
             </div>
         </div>

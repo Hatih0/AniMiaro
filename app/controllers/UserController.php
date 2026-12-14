@@ -3,17 +3,20 @@
 namespace app\controllers;
 
 use app\models\User;
+use app\models\AuditLog;
 use flight\Engine;
 
 class UserController
 {
     private User $userModel;
     private Engine $app;
+    private AuditLog $auditLog;
 
     public function __construct(Engine $app)
     {
         $this->app = $app;
         $this->userModel = new User($app->db());
+        $this->auditLog = new AuditLog($app->db());
     }
 
     public function showRegistrationForm(): void
@@ -65,28 +68,76 @@ class UserController
 
         try {
             $userId = $this->userModel->register($values + ['password' => $password]);
-            $user = $this->userModel->findById($userId);
-            if ($user === null) {
-                throw new \RuntimeException('Impossible de récupérer le compte créé.');
-            }
-
-            if (session_status() === PHP_SESSION_NONE) {
-                session_start();
-            }
-            session_regenerate_id(true);
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['user_type'] = $user['type'];
-            $_SESSION['logged_in'] = true;
-            $_SESSION['success_message'] = 'Inscription réussie. Bienvenue ' . $user['username'] . ' !';
-
-            $this->app->redirect('/mes-animaux');
+            $token = $this->userModel->issueToken('email_verification_token', $userId, 24);
+            $directory = dirname(__DIR__, 2) . '/var';
+            if (!is_dir($directory)) { mkdir($directory, 0700, true); }
+            $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
+            file_put_contents($directory . '/mail.log', json_encode(['type' => 'email_verification', 'email' => $values['email'], 'link' => $scheme . $host . '/verifier-email?token=' . rawurlencode($token), 'created_at' => gmdate('c')], JSON_UNESCAPED_SLASHES) . PHP_EOL, FILE_APPEND | LOCK_EX);
+            @chmod($directory . '/mail.log', 0600);
+            $_SESSION['success_message'] = 'Inscription réussie. Consultez le journal var/mail.log pour confirmer votre adresse e-mail avant de vous connecter.';
+            $this->app->redirect('/login');
         } catch (\Throwable $exception) {
             $this->renderRegistrationForm(
                 'Impossible de créer le compte. Vérifiez les informations saisies et réessayez.',
                 $values
             );
         }
+    }
+
+    public function showProfile(): void
+    {
+        $userId = $this->requireLoggedInUser();
+        if ($userId === null) {
+            return;
+        }
+        $user = $this->userModel->findById($userId);
+        $this->app->render('auth/profile', [
+            'user' => $user,
+            'csrfToken' => $this->getCsrfToken(),
+            'message' => $this->takeFlash('profile_success'),
+            'error' => $this->takeFlash('profile_error'),
+        ]);
+    }
+
+    public function requestEmailChange(): void
+    {
+        $userId = $this->requireLoggedInUser();
+        if ($userId === null) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['profile_error'] = 'La demande a expiré. Veuillez réessayer.';
+            $this->app->redirect('/profil');
+            return;
+        }
+        $email = strtolower(trim((string) ($this->app->request()->data->email ?? '')));
+        $token = $this->userModel->requestEmailChange($userId, $email);
+        if ($token === null) {
+            $_SESSION['profile_error'] = 'Cette adresse est invalide ou déjà utilisée.';
+            $this->app->redirect('/profil');
+            return;
+        }
+        $directory = dirname(__DIR__, 2) . '/var';
+        if (!is_dir($directory)) {
+            mkdir($directory, 0700, true);
+        }
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
+        file_put_contents(
+            $directory . '/mail.log',
+            json_encode([
+                'type' => 'email_change',
+                'email' => $email,
+                'link' => $scheme . $host . '/verifier-email?token=' . rawurlencode($token),
+                'created_at' => gmdate('c'),
+            ], JSON_UNESCAPED_SLASHES) . PHP_EOL,
+            FILE_APPEND | LOCK_EX
+        );
+        @chmod($directory . '/mail.log', 0600);
+        $this->auditLog->record('email_change_requested', $userId, 'user', $userId, 'Nouvelle adresse en attente de vérification');
+        $_SESSION['profile_success'] = 'Une confirmation a été envoyée à la nouvelle adresse. L’adresse actuelle reste active.';
+        $this->app->redirect('/profil');
     }
 
     private function renderRegistrationForm(?string $error, array $values): void
@@ -96,6 +147,41 @@ class UserController
             'values' => $values,
             'csp_nonce' => $this->app->get('csp_nonce'),
         ]);
+    }
+
+    private function requireLoggedInUser(): ?int
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        $userId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if (empty($_SESSION['logged_in']) || $userId === false || $userId < 1) {
+            $this->app->redirect('/login');
+            return null;
+        }
+        return (int) $userId;
+    }
+
+    private function getCsrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        return $_SESSION['csrf_token'];
+    }
+
+    private function hasValidCsrfToken(): bool
+    {
+        $submitted = $this->app->request()->data->csrf_token ?? '';
+        $session = $_SESSION['csrf_token'] ?? null;
+        return is_string($submitted) && is_string($session) && hash_equals($session, $submitted);
+    }
+
+    private function takeFlash(string $key): ?string
+    {
+        $message = $_SESSION[$key] ?? null;
+        unset($_SESSION[$key]);
+        return is_string($message) ? $message : null;
     }
 
     private function redirectAuthenticatedUser(): bool

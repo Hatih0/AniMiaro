@@ -36,6 +36,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                     <th>E-mail</th>
                                     <th>Téléphone</th>
                                     <th>Inscription</th>
+                                    <?php if (!empty($roleManagement)): ?><th>Rôle</th><?php endif; ?>
                                     <?php if (!empty($deletionBase)): ?><th>Action</th><?php endif; ?>
                                 </tr>
                             </thead>
@@ -48,8 +49,23 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                         <td><?= $escape($person['email']) ?></td>
                                         <td><?= $escape($person['telephone'] ?? '—') ?></td>
                                         <td><?= $escape(date('d/m/Y', strtotime($person['created_at']))) ?></td>
+                                        <?php if (!empty($roleManagement)): ?>
+                                            <td>
+                                                <form method="POST" action="/admin/personnes/<?= (int) $person['id'] ?>/role" class="inline-form">
+                                                    <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+                                                    <select name="role" aria-label="Changer le rôle">
+                                                        <option value="veterinaire">Vétérinaire</option>
+                                                        <option value="secretaire">Secrétaire</option>
+                                                        <option value="stagiaire">Stagiaire</option>
+                                                    </select>
+                                                    <button type="submit" class="btn btn-secondary btn-small">Changer</button>
+                                                </form>
+                                            </td>
+                                        <?php endif; ?>
                                         <?php if (!empty($deletionBase)): ?>
-                                            <td><a class="btn btn-danger btn-small" href="<?= $escape($deletionBase . '/' . (int) $person['id'] . '/supprimer') ?>">Supprimer</a></td>
+                                            <td>
+                                                <a class="btn btn-danger btn-small" href="<?= $escape($deletionBase . '/' . (int) $person['id'] . '/supprimer') ?>">Supprimer</a>
+                                            </td>
                                         <?php endif; ?>
                                     </tr>
                                 <?php endforeach; ?>

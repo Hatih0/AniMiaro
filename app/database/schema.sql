@@ -19,9 +19,46 @@ CREATE TABLE user (
     adresse TEXT,
     role_id INTEGER NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    email_verified_at DATETIME,
+    pending_email TEXT,
 
     FOREIGN KEY (role_id) REFERENCES role(id)
 );
+
+CREATE TABLE password_reset_token (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    used_at DATETIME,
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+);
+CREATE INDEX password_reset_user_created_idx ON password_reset_token(user_id, created_at);
+
+CREATE TABLE email_verification_token (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    used_at DATETIME,
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+);
+
+CREATE TABLE audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_user_id INTEGER,
+    action TEXT NOT NULL,
+    target_type TEXT,
+    target_id INTEGER,
+    details TEXT,
+    ip_address TEXT,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (actor_user_id) REFERENCES user(id) ON DELETE SET NULL
+);
+CREATE INDEX audit_log_created_idx ON audit_log(created_at DESC);
+CREATE INDEX audit_log_action_idx ON audit_log(action);
 
 -- Clients non connectés enregistrés au moment de la facturation
 CREATE TABLE client_partielle (
