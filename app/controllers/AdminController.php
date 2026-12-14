@@ -124,10 +124,20 @@ class AdminController
         if ($this->requireAdmin() === null) {
             return;
         }
+        $query = $this->app->request()->query;
+        $filters = [
+            'q' => $this->inputString($query->q ?? ''),
+            'status' => $this->inputString($query->status ?? 'all'),
+            'start_date' => $this->inputString($query->start_date ?? ''),
+            'end_date' => $this->inputString($query->end_date ?? ''),
+            'sort' => $this->inputString($query->sort ?? 'date'),
+            'direction' => $this->inputString($query->direction ?? 'desc'),
+        ];
 
         $this->app->render('admin/orders', [
             'username' => $_SESSION['username'] ?? 'Admin',
-            'orders' => $this->orderModel->getOrdersForAdmin(),
+            'orders' => $this->orderModel->getOrdersForAdmin($filters),
+            'filters' => $filters,
             'successMessage' => $this->takeFlash('success_message'),
             'errorMessage' => $this->takeFlash('error_message'),
         ]);
@@ -246,7 +256,7 @@ class AdminController
 
         $error = $this->validateProductValues($values);
         if ($error !== null) {
-            $this->renderProductForm(false, null, $values, $error);
+            $this->renderProductForm(false, null, $values, $error['message'], $error['field']);
             return;
         }
 
@@ -310,7 +320,7 @@ class AdminController
 
         $error = $this->validateProductValues($values);
         if ($error !== null) {
-            $this->renderProductForm(true, $productId, $values, $error);
+            $this->renderProductForm(true, $productId, $values, $error['message'], $error['field']);
             return;
         }
 
@@ -408,6 +418,23 @@ class AdminController
         $_SESSION[$imageRemoved ? 'success_message' : 'error_message'] = $imageRemoved
             ? 'Le produit a été supprimé.'
             : 'Le produit a été supprimé, mais sa photo n’a pas pu être effacée du serveur.';
+        $this->app->redirect('/admin/produits');
+    }
+
+    public function purgeProduct($id): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['error_message'] = 'La confirmation a expiré. Veuillez réessayer.';
+            $this->app->redirect('/admin/produits');
+            return;
+        }
+        $purged = $this->productModel->purgeIfUnused((int) $id);
+        $_SESSION[$purged ? 'success_message' : 'error_message'] = $purged
+            ? 'Le produit a été supprimé définitivement.'
+            : 'La suppression définitive est impossible : l’élément est lié ou n’est pas dans la corbeille.';
         $this->app->redirect('/admin/produits');
     }
 
@@ -596,6 +623,23 @@ class AdminController
         $_SESSION[$imageRemoved ? 'success_message' : 'error_message'] = $imageRemoved
             ? 'Le service a été supprimé.'
             : 'Le service a été supprimé, mais sa photo n’a pas pu être effacée du serveur.';
+        $this->app->redirect('/admin/services');
+    }
+
+    public function purgeService($id): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['error_message'] = 'La confirmation a expiré. Veuillez réessayer.';
+            $this->app->redirect('/admin/services');
+            return;
+        }
+        $purged = $this->serviceModel->purgeIfUnused((int) $id);
+        $_SESSION[$purged ? 'success_message' : 'error_message'] = $purged
+            ? 'Le service a été supprimé définitivement.'
+            : 'La suppression définitive est impossible : l’élément est lié ou n’est pas dans la corbeille.';
         $this->app->redirect('/admin/services');
     }
 
@@ -883,16 +927,19 @@ class AdminController
         ];
     }
 
-    private function validateProductValues(array $values): ?string
+    private function validateProductValues(array $values): ?array
     {
         if ($values['name'] === '') {
-            return 'Le nom du produit est obligatoire.';
+            return ['message' => 'Le nom du produit est obligatoire.', 'field' => 'name'];
         }
-        if (strlen($values['name']) > 100 || strlen($values['description']) > 2000) {
-            return 'Le nom ou la description dépasse la longueur autorisée.';
+        if (strlen($values['name']) > 100) {
+            return ['message' => 'Le nom ne doit pas dépasser 100 caractères.', 'field' => 'name'];
+        }
+        if (strlen($values['description']) > 2000) {
+            return ['message' => 'La description ne doit pas dépasser 2000 caractères.', 'field' => 'description'];
         }
         if ($values['price'] === '' || !is_numeric($values['price']) || !is_finite((float) $values['price']) || (float) $values['price'] < 0) {
-            return 'Le prix doit être un nombre positif ou nul.';
+            return ['message' => 'Le prix doit être un nombre positif ou nul.', 'field' => 'price'];
         }
 
         $categoryId = filter_var($values['category_id'], FILTER_VALIDATE_INT);
@@ -901,7 +948,7 @@ class AdminController
             return (int) $category['id'];
         }, $categories);
         if ($categoryId === false || !in_array($categoryId, $categoryIds, true)) {
-            return 'Veuillez choisir une catégorie valide.';
+            return ['message' => 'Veuillez choisir une catégorie valide.', 'field' => 'category_id'];
         }
 
         return null;
@@ -943,7 +990,7 @@ class AdminController
         ];
     }
 
-    private function renderProductForm(bool $isEditing, ?int $productId, array $values, ?string $error): void
+    private function renderProductForm(bool $isEditing, ?int $productId, array $values, ?string $error, ?string $errorField = null): void
     {
         $this->app->render('admin/product-form', [
             'username' => $_SESSION['username'] ?? 'Admin',
@@ -952,6 +999,7 @@ class AdminController
             'values' => $values,
             'categories' => $this->productModel->getCategories(),
             'error' => $error,
+            'errorField' => $errorField,
             'csrfToken' => $this->getCsrfToken(),
             'imagePath' => $values['image_path'] ?? null,
         ]);

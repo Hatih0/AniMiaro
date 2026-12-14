@@ -37,7 +37,8 @@ CREATE TABLE service (
     description TEXT,
     price NUMERIC NOT NULL,
     is_published INTEGER NOT NULL DEFAULT 1 CHECK (is_published IN (0, 1)),
-    image_path TEXT
+    image_path TEXT,
+    deleted_at DATETIME
 );
 
 -- Catégories des produits vendus par la clinique
@@ -56,6 +57,7 @@ CREATE TABLE product (
     image_path TEXT,
     is_published INTEGER NOT NULL DEFAULT 1 CHECK (is_published IN (0, 1)),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at DATETIME,
     FOREIGN KEY (categorie_produit_id) REFERENCES categorie_produit(id)
 );
 CREATE INDEX product_category_published_idx

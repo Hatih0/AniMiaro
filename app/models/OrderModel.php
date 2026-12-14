@@ -286,16 +286,56 @@ class OrderModel
         return $order;
     }
 
-    public function getOrdersForAdmin(): array
+    public function getOrdersForAdmin(array $filters = []): array
     {
-        return $this->db->runQuery(
-            'SELECT o.id, o.status, o.total_amount, o.created_at, i.reference AS invoice_reference,
-                    COALESCE(NULLIF(TRIM(COALESCE(u.prenom, \'\') || \' \' || COALESCE(u.nom, \'\')), \'\'), u.username) AS client_name
-             FROM "Order" o
-             JOIN user u ON u.id = o.client_id
-             LEFT JOIN invoice i ON i.id = o.invoice_id
-             ORDER BY o.created_at DESC, o.id DESC'
-        )->fetchAll(PDO::FETCH_ASSOC);
+        $where = [];
+        $parameters = [];
+
+        $search = trim((string) ($filters['q'] ?? ''));
+        if ($search !== '') {
+            $where[] = '(CAST(o.id AS TEXT) LIKE ? OR u.username LIKE ? OR u.nom LIKE ? OR u.prenom LIKE ? OR i.reference LIKE ?)';
+            $needle = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $search) . '%';
+            array_push($parameters, $needle, $needle, $needle, $needle, $needle);
+        }
+
+        $status = (string) ($filters['status'] ?? 'all');
+        if (in_array($status, ['draft', 'validated', 'delivered', 'cancelled'], true)) {
+            $where[] = 'o.status = ?';
+            $parameters[] = $status;
+        }
+
+        $startDate = (string) ($filters['start_date'] ?? '');
+        $endDate = (string) ($filters['end_date'] ?? '');
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
+            $where[] = 'date(o.created_at) >= date(?)';
+            $parameters[] = $startDate;
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) {
+            $where[] = 'date(o.created_at) <= date(?)';
+            $parameters[] = $endDate;
+        }
+
+        $sortColumns = [
+            'id' => 'o.id',
+            'client' => 'COALESCE(u.nom, u.username)',
+            'date' => 'o.created_at',
+            'status' => 'o.status',
+            'total' => 'o.total_amount',
+        ];
+        $sort = (string) ($filters['sort'] ?? 'date');
+        $sortColumn = $sortColumns[$sort] ?? $sortColumns['date'];
+        $direction = ($filters['direction'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC';
+        $sql = 'SELECT o.id, o.status, o.total_amount, o.created_at, i.reference AS invoice_reference,
+                       COALESCE(NULLIF(TRIM(COALESCE(u.prenom, \'\') || \' \' || COALESCE(u.nom, \'\')), \'\'), u.username) AS client_name
+                FROM "Order" o
+                JOIN user u ON u.id = o.client_id
+                LEFT JOIN invoice i ON i.id = o.invoice_id';
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        $sql .= ' ORDER BY ' . $sortColumn . ' ' . $direction . ', o.id DESC';
+
+        return $this->db->runQuery($sql, $parameters)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function getOrderForAdmin(int $orderId): ?array

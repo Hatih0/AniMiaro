@@ -25,7 +25,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                 <?php else: ?>
                     <p class="animal-delete-warning">
                         Voulez-vous vraiment supprimer le service <strong><?= $escape($service['name']) ?></strong> ?
-                        Cette action est définitive.
+                        Cette action masque le service des listes et de la vitrine. L’historique des rendez-vous liés est conservé.
                     </p>
                     <form method="POST" action="/admin/services/<?= (int) $service['id'] ?>/supprimer" class="animal-form-actions">
                         <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">

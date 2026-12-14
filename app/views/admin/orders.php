@@ -32,12 +32,58 @@ $statusLabels = [
                 <?php if (!empty($errorMessage)): ?>
                     <div class="alert alert-error" role="alert"><?= $escape($errorMessage) ?></div>
                 <?php endif; ?>
+                <form method="GET" action="/admin/commandes" class="invoice-filters" id="order-filters">
+                    <div class="filter-field">
+                        <label for="q">Recherche</label>
+                        <input type="search" id="q" name="q" value="<?= $escape($filters['q']) ?>" placeholder="Commande, client ou facture">
+                    </div>
+                    <div class="filter-field">
+                        <label for="status">Statut</label>
+                        <select id="status" name="status">
+                            <option value="all">Tous</option>
+                            <?php foreach ($statusLabels as $key => $label): ?>
+                                <option value="<?= $escape($key) ?>" <?= $filters['status'] === $key ? 'selected' : '' ?>><?= $escape($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label for="start_date">Du</label>
+                        <input type="date" id="start_date" name="start_date" value="<?= $escape($filters['start_date']) ?>">
+                    </div>
+                    <div class="filter-field">
+                        <label for="end_date">Au</label>
+                        <input type="date" id="end_date" name="end_date" value="<?= $escape($filters['end_date']) ?>">
+                    </div>
+                    <input type="hidden" name="sort" value="<?= $escape($filters['sort']) ?>">
+                    <input type="hidden" name="direction" value="<?= $escape($filters['direction']) ?>">
+                    <div class="invoice-filter-actions">
+                        <button type="submit" class="btn btn-primary">Filtrer</button>
+                        <a class="btn btn-secondary" href="/admin/commandes">Réinitialiser</a>
+                    </div>
+                </form>
+                <?php
+                $sortLink = static function (string $column, string $label) use ($filters, $escape): string {
+                    $direction = $filters['sort'] === $column && $filters['direction'] === 'asc' ? 'desc' : 'asc';
+                    $params = $filters;
+                    $params['sort'] = $column;
+                    $params['direction'] = $direction;
+                    return '<a href="/admin/commandes?' . http_build_query($params) . '">' . $escape($label) . '</a>';
+                };
+                ?>
                 <?php if (empty($orders)): ?>
-                    <div class="empty-state"><p>Aucune commande n’a encore été créée.</p></div>
+                    <div class="empty-state"><p>Aucune commande ne correspond aux critères sélectionnés.</p></div>
                 <?php else: ?>
                     <div class="table-container">
                         <table class="data-table">
-                            <thead><tr><th>Commande</th><th>Client</th><th>Date</th><th>Statut</th><th>Facture</th><th>Total</th><th>Action</th></tr></thead>
+                            <thead><tr>
+                                <th><?= $sortLink('id', 'Commande') ?></th>
+                                <th><?= $sortLink('client', 'Client') ?></th>
+                                <th><?= $sortLink('date', 'Date') ?></th>
+                                <th><?= $sortLink('status', 'Statut') ?></th>
+                                <th>Facture</th>
+                                <th><?= $sortLink('total', 'Total') ?></th>
+                                <th>Action</th>
+                            </tr></thead>
                             <tbody>
                                 <?php foreach ($orders as $order): ?>
                                     <tr>
@@ -58,4 +104,16 @@ $statusLabels = [
         </main>
     </div>
 </body>
+<script>
+(function () {
+    var form = document.getElementById('order-filters');
+    var search = document.getElementById('q');
+    var timer;
+    if (!form || !search) return;
+    search.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { form.submit(); }, 500);
+    });
+})();
+</script>
 </html>

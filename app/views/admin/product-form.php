@@ -32,6 +32,7 @@ $action = $isEditing ? '/admin/produits/' . (int) $productId . '/modifier' : '/a
                         <div class="form-group">
                             <label for="name">Nom du produit</label>
                             <input id="name" name="name" value="<?= $escape($values['name']) ?>" maxlength="100" required>
+                            <?php if ($errorField === 'name'): ?><small class="field-error"><?= $escape($error) ?></small><?php endif; ?>
                         </div>
                         <div class="form-group">
                             <label for="category_id">Catégorie</label>
@@ -43,10 +44,12 @@ $action = $isEditing ? '/admin/produits/' . (int) $productId . '/modifier' : '/a
                                     </option>
                                 <?php endforeach; ?>
                             </select>
+                            <?php if ($errorField === 'category_id'): ?><small class="field-error"><?= $escape($error) ?></small><?php endif; ?>
                         </div>
                         <div class="form-group">
                             <label for="price">Prix (Ar)</label>
                             <input type="number" id="price" name="price" value="<?= $escape($values['price']) ?>" min="0" step="0.01" required>
+                            <?php if ($errorField === 'price'): ?><small class="field-error"><?= $escape($error) ?></small><?php endif; ?>
                         </div>
                         <div class="form-group admin-form-full">
                             <label for="description">Description</label>
@@ -77,4 +80,15 @@ $action = $isEditing ? '/admin/produits/' . (int) $productId . '/modifier' : '/a
         </main>
     </div>
 </body>
+<script>
+document.querySelectorAll('form').forEach(function (form) {
+    form.addEventListener('submit', function () {
+        var button = form.querySelector('button[type="submit"]');
+        if (button) {
+            button.disabled = true;
+            button.textContent = 'Enregistrement...';
+        }
+    });
+});
+</script>
 </html>

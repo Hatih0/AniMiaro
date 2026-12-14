@@ -25,7 +25,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                 <?php else: ?>
                     <p class="animal-delete-warning">
                         Voulez-vous vraiment supprimer le produit <strong><?= $escape($product['name']) ?></strong> ?
-                        Cette action est définitive.
+                        Cette action masque le produit des listes et de la boutique. L’historique des commandes liées est conservé.
                     </p>
                     <form method="POST" action="/admin/produits/<?= (int) $product['id'] ?>/supprimer" class="animal-form-actions">
                         <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">

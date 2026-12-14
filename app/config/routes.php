@@ -69,6 +69,7 @@ $router->group('', function(Router $router) use ($app) {
     $router->post('/admin/services/@id:[0-9]+/modifier', [$adminController, 'updateService']);
     $router->get('/admin/services/@id:[0-9]+/supprimer', [$adminController, 'confirmServiceDeletion']);
     $router->post('/admin/services/@id:[0-9]+/supprimer', [$adminController, 'deleteService']);
+    $router->post('/admin/services/@id:[0-9]+/purger', [$adminController, 'purgeService']);
     $router->get('/admin/produits', [$adminController, 'products']);
     $router->get('/admin/produits/ajouter', [$adminController, 'createProduct']);
     $router->post('/admin/produits/ajouter', [$adminController, 'storeProduct']);
@@ -76,6 +77,7 @@ $router->group('', function(Router $router) use ($app) {
     $router->post('/admin/produits/@id:[0-9]+/modifier', [$adminController, 'updateProduct']);
     $router->get('/admin/produits/@id:[0-9]+/supprimer', [$adminController, 'confirmProductDeletion']);
     $router->post('/admin/produits/@id:[0-9]+/supprimer', [$adminController, 'deleteProduct']);
+    $router->post('/admin/produits/@id:[0-9]+/purger', [$adminController, 'purgeProduct']);
     $router->get('/admin/veterinaires/@id:[0-9]+/supprimer', [$adminController, 'confirmVeterinarianDeletion']);
     $router->post('/admin/veterinaires/@id:[0-9]+/supprimer', [$adminController, 'deleteVeterinarian']);
     $router->get('/admin/stagiaires/@id:[0-9]+/supprimer', [$adminController, 'confirmTraineeDeletion']);
