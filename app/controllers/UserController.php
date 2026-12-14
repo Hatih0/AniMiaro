@@ -161,15 +161,17 @@ class UserController
         return $userId;
     }
 
-    private function hasValidCsrfToken(): bool
+    private function hasValidCsrfToken($token = null): bool
     {
-        $submitted = $this->app->request()->data->csrf_token ?? '';
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        $submitted = $token ?? ($this->app->request()->data->csrf_token ?? '');
         $session = $_SESSION['csrf_token'] ?? null;
         return is_string($submitted) && is_string($session) && hash_equals($session, $submitted);
     }
 
     private function getCsrfToken(): string
     {
+        if (session_status() === PHP_SESSION_NONE) session_start();
         if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         return (string) $_SESSION['csrf_token'];
     }
@@ -190,19 +192,6 @@ class UserController
             'csrfToken' => $csrfToken,
             'csp_nonce' => $this->app->get('csp_nonce'),
         ]);
-    }
-
-    private function getCsrfToken(): string
-    {
-        if (session_status() === PHP_SESSION_NONE) session_start();
-        if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        return (string) $_SESSION['csrf_token'];
-    }
-
-    private function hasValidCsrfToken($token): bool
-    {
-        $expected = $_SESSION['csrf_token'] ?? null;
-        return is_string($token) && is_string($expected) && hash_equals($expected, $token);
     }
 
     private function redirectAuthenticatedUser(): bool
