@@ -167,7 +167,7 @@ La clé est limitée dans la session et chaque action conserve une seule fois so
 - [ ] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
 - [ ] Simuler une perte de connexion pendant un envoi de formulaire
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit :** https://github.com/Hatih0/AniMiaro/commit/d961b3d
 
 ---
 
