@@ -38,6 +38,67 @@ class AdminModel
         return (int) $statement->fetch(PDO::FETCH_ASSOC)['total'];
     }
 
+    public function getDashboardAnalytics(string $today, string $startDate, string $endDate): array
+    {
+        $rows = $this->db->runQuery(
+            'WITH RECURSIVE calendar(day) AS (
+                SELECT date(?)
+                UNION ALL
+                SELECT date(day, \'+1 day\') FROM calendar WHERE day < date(?)
+            ),
+            payments_by_invoice AS (
+                SELECT invoice_id, SUM(amount) AS paid_amount
+                FROM payment_mere
+                GROUP BY invoice_id
+            ),
+            revenue_by_day AS (
+                SELECT date(i.invoice_date) AS day, SUM(COALESCE(p.paid_amount, 0)) AS collected_revenue
+                FROM invoice i
+                LEFT JOIN payments_by_invoice p ON p.invoice_id = i.id
+                WHERE i.status <> \'annulee\'
+                    AND date(i.invoice_date) BETWEEN date(?) AND date(?)
+                GROUP BY date(i.invoice_date)
+            )
+            SELECT calendar.day,
+                   COALESCE(revenue_by_day.collected_revenue, 0) AS collected_revenue,
+                   (SELECT COUNT(*) FROM "Order" WHERE date(created_at) = date(?)) AS orders_today,
+                   (SELECT COUNT(*) FROM "Order" WHERE status = \'validated\') AS pending_orders,
+                   (SELECT COALESCE(SUM(COALESCE(p.paid_amount, 0)), 0)
+                    FROM invoice i
+                    LEFT JOIN payments_by_invoice p ON p.invoice_id = i.id
+                    WHERE i.status <> \'annulee\'
+                        AND date(i.invoice_date) BETWEEN date(?) AND date(?)
+                   ) AS period_revenue
+            FROM calendar
+            LEFT JOIN revenue_by_day ON revenue_by_day.day = calendar.day
+            ORDER BY calendar.day',
+            [
+                $startDate,
+                $endDate,
+                $startDate,
+                $endDate,
+                $today,
+                $startDate,
+                $endDate,
+            ]
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $summary = $rows[0] ?? [];
+
+        return [
+            'orders_today' => (int) ($summary['orders_today'] ?? 0),
+            'pending_orders' => (int) ($summary['pending_orders'] ?? 0),
+            'period_revenue' => (float) ($summary['period_revenue'] ?? 0),
+            'daily' => array_map(
+                static fn (array $row): array => [
+                    'day' => $row['day'],
+                    'collected_revenue' => (float) $row['collected_revenue'],
+                ],
+                $rows
+            ),
+        ];
+    }
+
     public function getUsersByRole(string $role): array
     {
         $statement = $this->db->runQuery(

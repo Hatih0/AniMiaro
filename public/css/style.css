@@ -2070,3 +2070,43 @@ button.btn-primary:hover {
         transition-duration: 0.01ms !important;
     }
 }
+
+.admin-dashboard-filters {
+    margin-top: 0;
+}
+
+.dashboard-chart-container {
+    overflow-x: auto;
+    padding: 18px 12px 10px;
+    border: 1px solid var(--storefront-line);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.82);
+}
+
+.dashboard-chart {
+    display: block;
+    width: 100%;
+    min-width: 720px;
+    height: auto;
+}
+
+.dashboard-chart-grid-line {
+    stroke: var(--storefront-line);
+    stroke-dasharray: 4 5;
+    stroke-width: 1;
+}
+
+.dashboard-chart-axis-label {
+    fill: var(--storefront-muted);
+    font-family: var(--storefront-body-font);
+    font-size: 12px;
+}
+
+.dashboard-chart-bar {
+    fill: var(--storefront-green);
+    transition: fill 160ms ease;
+}
+
+.dashboard-chart-bar:hover {
+    fill: var(--storefront-green-dark);
+}

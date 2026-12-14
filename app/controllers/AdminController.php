@@ -34,6 +34,38 @@ class AdminController
             return;
         }
 
+        $today = date('Y-m-d');
+        $defaultEndDate = $today;
+        $defaultStartDate = (new \DateTimeImmutable($today))->modify('-29 days')->format('Y-m-d');
+        $startDate = $defaultStartDate;
+        $endDate = $defaultEndDate;
+        $analyticsError = null;
+        $query = $this->app->request()->query;
+        $submittedStartDate = $this->inputString($query->start_date ?? '');
+        $submittedEndDate = $this->inputString($query->end_date ?? '');
+
+        if ($submittedStartDate !== '' || $submittedEndDate !== '') {
+            if (
+                !$this->isValidDashboardDate($submittedStartDate)
+                || !$this->isValidDashboardDate($submittedEndDate)
+            ) {
+                $analyticsError = 'Sélectionnez deux dates valides pour afficher les statistiques.';
+            } else {
+                $parsedStartDate = new \DateTimeImmutable($submittedStartDate);
+                $parsedEndDate = new \DateTimeImmutable($submittedEndDate);
+                $rangeLength = (int) $parsedStartDate->diff($parsedEndDate)->format('%a');
+
+                if ($parsedStartDate > $parsedEndDate) {
+                    $analyticsError = 'La date de début doit précéder la date de fin.';
+                } elseif ($rangeLength > 365) {
+                    $analyticsError = 'La période sélectionnée ne peut pas dépasser 366 jours.';
+                } else {
+                    $startDate = $submittedStartDate;
+                    $endDate = $submittedEndDate;
+                }
+            }
+        }
+
         $this->app->render('admin/dashboard', [
             'username' => $_SESSION['username'] ?? 'Admin',
             'counts' => [
@@ -47,6 +79,10 @@ class AdminController
                 'orders' => $this->orderModel->countOrdersForAdmin(),
             ],
             'financials' => $this->invoiceModel->getFinancialSummary(),
+            'analytics' => $this->adminModel->getDashboardAnalytics($today, $startDate, $endDate),
+            'analyticsError' => $analyticsError,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
             'successMessage' => $this->takeFlash('success_message'),
         ]);
     }
@@ -937,6 +973,16 @@ class AdminController
     private function inputString($value): string
     {
         return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    private function isValidDashboardDate(string $value): bool
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $errors = \DateTimeImmutable::getLastErrors();
+
+        return $date !== false
+            && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
+            && $date->format('Y-m-d') === $value;
     }
 
     private function validateServiceValues(array $values): ?string
