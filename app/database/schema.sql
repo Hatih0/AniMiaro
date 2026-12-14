@@ -94,6 +94,7 @@ CREATE TABLE product (
     image_path TEXT,
     is_published INTEGER NOT NULL DEFAULT 1 CHECK (is_published IN (0, 1)),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
     deleted_at DATETIME,
     FOREIGN KEY (categorie_produit_id) REFERENCES categorie_produit(id)
 );
@@ -236,4 +237,11 @@ CREATE TABLE payment_mere (
     payment_method TEXT,
 
     FOREIGN KEY (invoice_id) REFERENCES invoice(id)
+);
+
+CREATE TABLE user_preference (
+    user_id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'mg')),
+    notifications INTEGER NOT NULL DEFAULT 1 CHECK (notifications IN (0, 1)),
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
 );

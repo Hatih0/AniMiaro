@@ -6,7 +6,17 @@ $roleLabels = [
     'secretaire' => 'Secrétaire',
     'client' => 'Client',
 ];
+$language = $_SESSION['language'] ?? 'fr';
+if ($language === 'mg') {
+    $roleLabels = [
+        'admin' => 'Mpitantana',
+        'veterinaire' => 'Mpitsabo biby',
+        'secretaire' => 'Mpitan-tsoratra',
+        'client' => 'Mpanjifa',
+    ];
+}
 ?>
+<script src="/js/offline.js" defer></script>
 <header class="site-header">
     <div class="site-header-content">
         <a class="site-brand" href="/">AniMiaro</a>

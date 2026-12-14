@@ -1,6 +1,7 @@
 <?php
 $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 ?>
+<script src="/js/offline.js" defer></script>
 <header class="dashboard-header">
     <div class="header-content">
         <h1>AniMiaro — Administration</h1>
@@ -14,6 +15,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
 <nav class="admin-nav" aria-label="Navigation administration">
     <a href="/admin">Tableau de bord</a>
     <a href="/admin/journal">Journal</a>
+    <a href="/admin/corbeille">Corbeille</a>
     <a href="/admin/clients">Clients</a>
     <a href="/admin/veterinaires">Vétérinaires</a>
     <a href="/admin/secretaires">Secrétaires</a>

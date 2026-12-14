@@ -51,6 +51,11 @@ $action = $isEditing ? '/admin/produits/' . (int) $productId . '/modifier' : '/a
                             <input type="number" id="price" name="price" value="<?= $escape($values['price']) ?>" min="0" step="0.01" required>
                             <?php if ($errorField === 'price'): ?><small class="field-error"><?= $escape($error) ?></small><?php endif; ?>
                         </div>
+                        <div class="form-group">
+                            <label for="stock">Stock disponible</label>
+                            <input type="number" id="stock" name="stock" value="<?= $escape($values['stock'] ?? '0') ?>" min="0" step="1" required>
+                            <?php if (($errorField ?? null) === 'stock'): ?><small class="field-error"><?= $escape($error) ?></small><?php endif; ?>
+                        </div>
                         <div class="form-group admin-form-full">
                             <label for="description">Description</label>
                             <textarea id="description" name="description" rows="5" maxlength="2000"><?= $escape($values['description']) ?></textarea>

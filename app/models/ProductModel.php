@@ -20,7 +20,7 @@ class ProductModel
     {
         return Flight::db()
             ->runQuery(
-                'SELECT p.id, p.name, p.description, p.price, p.image_path, p.is_published,
+                'SELECT p.id, p.name, p.description, p.price, p.stock, p.image_path, p.is_published,
                         c.name AS category_name
                  FROM product p
                  JOIN categorie_produit c ON c.id = p.categorie_produit_id
@@ -49,12 +49,13 @@ class ProductModel
     public function createProduct(array $product): void
     {
         Flight::db()->runQuery(
-            'INSERT INTO product (name, description, price, categorie_produit_id, image_path, is_published)
-             VALUES (?, ?, ?, ?, ?, ?)',
+            'INSERT INTO product (name, description, price, stock, categorie_produit_id, image_path, is_published)
+             VALUES (?, ?, ?, ?, ?, ?, ?)',
             [
                 $product['name'],
                 $product['description'],
                 $product['price'],
+                $product['stock'],
                 $product['categorie_produit_id'],
                 $product['image_path'],
                 $product['is_published'],
@@ -66,12 +67,13 @@ class ProductModel
     {
         $statement = Flight::db()->runQuery(
             'UPDATE product
-             SET name = ?, description = ?, price = ?, categorie_produit_id = ?, image_path = ?, is_published = ?
+             SET name = ?, description = ?, price = ?, stock = ?, categorie_produit_id = ?, image_path = ?, is_published = ?
              WHERE id = ?',
             [
                 $product['name'],
                 $product['description'],
                 $product['price'],
+                $product['stock'],
                 $product['categorie_produit_id'],
                 $product['image_path'],
                 $product['is_published'],
@@ -119,6 +121,29 @@ class ProductModel
             [$productId]
         );
 
+        return $statement->rowCount() > 0;
+    }
+
+    public function getDeletedProducts(): array
+    {
+        return Flight::db()
+            ->runQuery(
+                'SELECT p.id, p.name, p.deleted_at, c.name AS category_name
+                 FROM product p
+                 JOIN categorie_produit c ON c.id = p.categorie_produit_id
+                 WHERE p.deleted_at IS NOT NULL
+                 ORDER BY p.deleted_at DESC'
+            )
+            ->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function restoreProduct(int $productId): bool
+    {
+        $statement = Flight::db()->runQuery(
+            'UPDATE product SET deleted_at = NULL
+             WHERE id = ? AND deleted_at IS NOT NULL',
+            [$productId]
+        );
         return $statement->rowCount() > 0;
     }
 

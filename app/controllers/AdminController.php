@@ -81,6 +81,7 @@ class AdminController
             ],
             'financials' => $this->invoiceModel->getFinancialSummary(),
             'analytics' => $this->adminModel->getDashboardAnalytics($today, $startDate, $endDate),
+            'alerts' => $this->adminModel->getDashboardAlerts(),
             'analyticsError' => $analyticsError,
             'startDate' => $startDate,
             'endDate' => $endDate,
@@ -104,6 +105,81 @@ class AdminController
         $page = max(1, (int) ($input->page ?? 1));
         $result = (new AuditLog($this->app->db()))->latest($page, $filters);
         $this->app->render('admin/audit-journal', ['username' => $_SESSION['username'] ?? 'Admin', 'filters' => $filters, 'rows' => $result['rows'], 'page' => $page, 'pages' => $result['pages']]);
+    }
+
+    public function trash(): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+        $this->app->render('admin/trash', [
+            'username' => $_SESSION['username'] ?? 'Admin',
+            'products' => $this->productModel->getDeletedProducts(),
+            'services' => $this->serviceModel->getDeletedServices(),
+            'csrfToken' => $this->getCsrfToken(),
+            'successMessage' => $this->takeFlash('success_message'),
+            'errorMessage' => $this->takeFlash('error_message'),
+        ]);
+    }
+
+    public function restoreTrashItem(): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['error_message'] = 'La confirmation a expiré.';
+            $this->app->redirect('/admin/corbeille');
+            return;
+        }
+        $request = $this->app->request()->data;
+        $type = (string) ($request->type ?? '');
+        $id = filter_var($request->id ?? null, FILTER_VALIDATE_INT);
+        if ($id === false || $id < 1 || !in_array($type, ['product', 'service'], true)) {
+            $_SESSION['error_message'] = 'L’élément à restaurer est invalide.';
+            $this->app->redirect('/admin/corbeille');
+            return;
+        }
+        $restored = $type === 'product'
+            ? $this->productModel->restoreProduct((int) $id)
+            : $this->serviceModel->restoreService((int) $id);
+        if ($restored) {
+            $this->auditLogRecord($type . '_restored', $type, (int) $id, 'Restauration depuis la corbeille');
+            $_SESSION['success_message'] = 'L’élément a été restauré.';
+        } else {
+            $_SESSION['error_message'] = 'L’élément n’a pas pu être restauré.';
+        }
+        $this->app->redirect('/admin/corbeille');
+    }
+
+    public function purgeTrashItem(): void
+    {
+        if ($this->requireAdmin() === null) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['error_message'] = 'La confirmation a expiré.';
+            $this->app->redirect('/admin/corbeille');
+            return;
+        }
+        $request = $this->app->request()->data;
+        $type = (string) ($request->type ?? '');
+        $id = filter_var($request->id ?? null, FILTER_VALIDATE_INT);
+        if ($id === false || $id < 1 || !in_array($type, ['product', 'service'], true)) {
+            $_SESSION['error_message'] = 'L’élément à supprimer est invalide.';
+            $this->app->redirect('/admin/corbeille');
+            return;
+        }
+        $purged = $type === 'product'
+            ? $this->productModel->purgeIfUnused((int) $id)
+            : $this->serviceModel->purgeIfUnused((int) $id);
+        if ($purged) {
+            $this->auditLogRecord($type . '_purged', $type, (int) $id, 'Suppression définitive depuis la corbeille');
+            $_SESSION['success_message'] = 'L’élément a été supprimé définitivement.';
+        } else {
+            $_SESSION['error_message'] = 'La suppression définitive est impossible : des données liées existent.';
+        }
+        $this->app->redirect('/admin/corbeille');
     }
 
     public function clients(): void
@@ -998,6 +1074,7 @@ class AdminController
             'name' => $this->inputString($request->name ?? ''),
             'description' => $this->inputString($request->description ?? ''),
             'price' => $this->inputString($request->price ?? ''),
+            'stock' => $this->inputString($request->stock ?? '0'),
             'category_id' => $this->inputString($request->category_id ?? ''),
             'is_published' => is_scalar($published) && (string) $published === '1' ? '1' : '0',
         ];
@@ -1016,6 +1093,10 @@ class AdminController
         }
         if ($values['price'] === '' || !is_numeric($values['price']) || !is_finite((float) $values['price']) || (float) $values['price'] < 0) {
             return ['message' => 'Le prix doit être un nombre positif ou nul.', 'field' => 'price'];
+        }
+        $stock = filter_var($values['stock'], FILTER_VALIDATE_INT);
+        if ($stock === false || $stock < 0) {
+            return ['message' => 'Le stock doit être un nombre entier positif ou nul.', 'field' => 'stock'];
         }
 
         $categoryId = filter_var($values['category_id'], FILTER_VALIDATE_INT);
@@ -1036,6 +1117,7 @@ class AdminController
             'name' => $values['name'],
             'description' => $values['description'] === '' ? null : $values['description'],
             'price' => (float) $values['price'],
+            'stock' => (int) $values['stock'],
             'categorie_produit_id' => (int) $values['category_id'],
             'is_published' => (int) $values['is_published'],
         ];
@@ -1049,6 +1131,7 @@ class AdminController
             'name' => '',
             'description' => '',
             'price' => '',
+            'stock' => '0',
             'category_id' => isset($categories[0]['id']) ? (string) $categories[0]['id'] : '',
             'is_published' => '1',
         ];
@@ -1060,6 +1143,7 @@ class AdminController
             'name' => (string) $product['name'],
             'description' => (string) ($product['description'] ?? ''),
             'price' => (string) $product['price'],
+            'stock' => (string) ($product['stock'] ?? 0),
             'category_id' => (string) $product['categorie_produit_id'],
             'is_published' => (string) $product['is_published'],
             'image_path' => $product['image_path'] ?? null,

@@ -118,4 +118,25 @@ class ServiceModel
 
         return $statement->rowCount() > 0;
     }
+
+    public function getDeletedServices(): array
+    {
+        return $this->db
+            ->runQuery(
+                'SELECT id, name, deleted_at FROM service
+                 WHERE deleted_at IS NOT NULL
+                 ORDER BY deleted_at DESC'
+            )
+            ->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function restoreService(int $id): bool
+    {
+        $statement = $this->db->runQuery(
+            'UPDATE service SET deleted_at = NULL
+             WHERE id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+        return $statement->rowCount() > 0;
+    }
 }

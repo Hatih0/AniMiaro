@@ -43,6 +43,23 @@ $invoicePeriodUrl = '/admin/factures?start_date=' . rawurlencode($startDate)
                 <?php if (!empty($successMessage)): ?>
                     <div class="alert alert-success" role="status"><?= $escape($successMessage) ?></div>
                 <?php endif; ?>
+                <?php if (!empty($alerts['low_stock']) || !empty($alerts['late_orders'])): ?>
+                    <section class="admin-financials" aria-label="Alertes">
+                        <h3>Alertes</h3>
+                        <?php if (!empty($alerts['low_stock'])): ?>
+                            <div class="alert alert-error" role="alert">
+                                ⚠ Stock bas : <?= count($alerts['low_stock']) ?> produit<?= count($alerts['low_stock']) > 1 ? 's' : '' ?> ont 5 unités ou moins.
+                                <a href="/admin/produits">Voir les produits</a>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (!empty($alerts['late_orders'])): ?>
+                            <div class="alert alert-error" role="alert">
+                                ⚠ Commandes en retard : <?= count($alerts['late_orders']) ?> commande<?= count($alerts['late_orders']) > 1 ? 's' : '' ?> validée<?= count($alerts['late_orders']) > 1 ? 's' : '' ?> depuis plus de 7 jours.
+                                <a href="/admin/commandes?status=validated">Voir les commandes validées</a>
+                            </div>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <div class="admin-summary-grid">
                     <?php foreach ($sections as $section): ?>
                         <a class="admin-summary-card" href="<?= $escape($section['url']) ?>">

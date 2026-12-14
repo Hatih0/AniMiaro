@@ -46,6 +46,11 @@ Tous les comptes utilisent le mot de passe `password`.
 - Recherche, tri et filtres côté serveur pour les commandes administrateur.
 - Suppression logique des produits et services inutilisés.
 - Historique chronologique des changements de statut des commandes.
+- Réinitialisation du mot de passe, vérification d’e-mail et journal d’administration.
+- Corbeille avec restauration et suppression définitive des produits/services.
+- Alertes de stock bas et de commandes validées depuis plus de 7 jours.
+- Préférences serveur de langue et notifications.
+- Conservation des saisies et bouton de réessai lors d’une perte de connexion.
 
 ## Migration de l'historique des commandes
 
@@ -53,6 +58,14 @@ Sur une base déjà créée, exécuter :
 
 ```bash
 php app/scripts/migrate_order_status_history.php
+```
+
+## Migration du niveau 3 partie 2
+
+Sur une base existante, exécuter :
+
+```bash
+php app/scripts/migrate_level3_part2.php
 ```
 
 ## Test de sécurité de la partie 1

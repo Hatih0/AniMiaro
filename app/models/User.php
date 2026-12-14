@@ -175,6 +175,28 @@ class User
         return $this->issueToken('email_verification_token', $userId, 24);
     }
 
+    public function getPreferences(int $userId): array
+    {
+        $row = $this->db->runQuery(
+            'SELECT language, notifications FROM user_preference WHERE user_id = ?',
+            [$userId]
+        )->fetch();
+        return [
+            'language' => in_array($row['language'] ?? '', ['fr', 'mg'], true) ? $row['language'] : 'fr',
+            'notifications' => (int) ($row['notifications'] ?? 1),
+        ];
+    }
+
+    public function savePreferences(int $userId, string $language, bool $notifications): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO user_preference (user_id, language, notifications)
+             VALUES (?, ?, ?)
+             ON CONFLICT(user_id) DO UPDATE SET language = excluded.language, notifications = excluded.notifications',
+            [$userId, in_array($language, ['fr', 'mg'], true) ? $language : 'fr', $notifications ? 1 : 0]
+        );
+    }
+
     public function getLastInsert(): ?array
     {
         $statement = $this->db->runQuery(

@@ -97,6 +97,8 @@ class AuthController
         $_SESSION['username'] = $user['username'];
         $_SESSION['user_type'] = $user['type'];
         $_SESSION['logged_in'] = true;
+        $preferences = $this->userModel->getPreferences((int) $user['id']);
+        $_SESSION['language'] = $preferences['language'];
         $_SESSION['success_message'] = 'Connexion réussie ! Bienvenue ' . $user['username'] . '.';
 
         $this->app->redirect($this->homeForRole($user['type']));

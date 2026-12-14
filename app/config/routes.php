@@ -58,11 +58,15 @@ $router->group('', function(Router $router) use ($app) {
     $router->post('/inscription', [$userController, 'register']);
     $router->get('/profil', [$userController, 'showProfile']);
     $router->post('/profil/e-mail', [$userController, 'requestEmailChange']);
+    $router->post('/profil/preferences', [$userController, 'savePreferences']);
 
     // Espace d'administration
     $adminController = new AdminController($app);
     $router->get('/admin', [$adminController, 'dashboard']);
     $router->get('/admin/journal', [$adminController, 'auditJournal']);
+    $router->get('/admin/corbeille', [$adminController, 'trash']);
+    $router->post('/admin/corbeille/restaurer', [$adminController, 'restoreTrashItem']);
+    $router->post('/admin/corbeille/purger', [$adminController, 'purgeTrashItem']);
     $router->get('/admin/clients', [$adminController, 'clients']);
     $router->get('/admin/veterinaires', [$adminController, 'veterinarians']);
     $router->get('/admin/secretaires', [$adminController, 'secretaries']);

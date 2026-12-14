@@ -38,6 +38,31 @@ class AdminModel
         return (int) $statement->fetch(PDO::FETCH_ASSOC)['total'];
     }
 
+    public function getDashboardAlerts(): array
+    {
+        $lowStock = $this->db->runQuery(
+            'SELECT id, name, stock
+             FROM product
+             WHERE deleted_at IS NULL AND is_published = 1 AND stock <= 5
+             ORDER BY stock ASC, name ASC'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $lateOrders = $this->db->runQuery(
+            'SELECT o.id, o.created_at, o.status,
+                    COALESCE(NULLIF(TRIM(COALESCE(u.prenom, \'\') || \' \' || COALESCE(u.nom, \'\')), \'\'), u.username) AS client_name
+             FROM "Order" o
+             JOIN user u ON u.id = o.client_id
+             WHERE o.status = \'validated\'
+               AND datetime(o.created_at) < datetime(\'now\', \'-7 days\')
+             ORDER BY o.created_at ASC'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        return [
+            'low_stock' => $lowStock,
+            'late_orders' => $lateOrders,
+        ];
+    }
+
     public function getDashboardAnalytics(string $today, string $startDate, string $endDate): array
     {
         $rows = $this->db->runQuery(

@@ -36,6 +36,24 @@ $currentUser = ['username' => $user['username'] ?? 'Utilisateur', 'type' => $use
                     </div>
                     <button type="submit" class="btn btn-primary">Envoyer le lien de confirmation</button>
                 </form>
+                <hr>
+                <h3>Préférences</h3>
+                <form method="POST" action="/profil/preferences" class="login-form">
+                    <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+                    <div class="form-group">
+                        <label for="language">Langue</label>
+                        <select id="language" name="language">
+                            <option value="fr" <?= ($preferences['language'] ?? 'fr') === 'fr' ? 'selected' : '' ?>>Français</option>
+                            <option value="mg" <?= ($preferences['language'] ?? 'fr') === 'mg' ? 'selected' : '' ?>>Malagasy</option>
+                        </select>
+                    </div>
+                    <label>
+                        <input type="hidden" name="notifications" value="0">
+                        <input type="checkbox" name="notifications" value="1" <?= (int) ($preferences['notifications'] ?? 1) === 1 ? 'checked' : '' ?>>
+                        Recevoir les notifications
+                    </label>
+                    <button type="submit" class="btn btn-secondary">Enregistrer les préférences</button>
+                </form>
             </section>
         </div>
     </main>

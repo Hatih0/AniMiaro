@@ -85,13 +85,13 @@ INSERT INTO categorie_produit (id, name) VALUES
 (4, 'Santé et bien-être'),
 (5, 'Autres');
 
-INSERT INTO product (id, name, description, price, categorie_produit_id, is_published) VALUES
-(1, 'Croquettes pour chien — 5 kg', 'Alimentation complète pour chien adulte.', 86000, 1, 1),
-(2, 'Croquettes pour chat — 2 kg', 'Alimentation équilibrée pour chat.', 48000, 1, 1),
-(3, 'Shampoing doux vétérinaire — 250 ml', 'Shampoing doux adapté aux peaux sensibles.', 22000, 2, 1),
-(4, 'Collier ajustable pour chien', 'Collier confortable et réglable pour les promenades.', 18000, 3, 1),
-(5, 'Laisse de promenade — 2 m', 'Laisse résistante pour les sorties quotidiennes.', 28000, 3, 1),
-(6, 'Complément vitamines chien et chat', 'Complément alimentaire pour soutenir la vitalité.', 35000, 4, 1);
+INSERT INTO product (id, name, description, price, stock, categorie_produit_id, is_published) VALUES
+(1, 'Croquettes pour chien — 5 kg', 'Alimentation complète pour chien adulte.', 86000, 3, 1, 1),
+(2, 'Croquettes pour chat — 2 kg', 'Alimentation équilibrée pour chat.', 48000, 12, 1, 1),
+(3, 'Shampoing doux vétérinaire — 250 ml', 'Shampoing doux adapté aux peaux sensibles.', 22000, 5, 2, 1),
+(4, 'Collier ajustable pour chien', 'Collier confortable et réglable pour les promenades.', 18000, 20, 3, 1),
+(5, 'Laisse de promenade — 2 m', 'Laisse résistante pour les sorties quotidiennes.', 28000, 2, 3, 1),
+(6, 'Complément vitamines chien et chat', 'Complément alimentaire pour soutenir la vitalité.', 35000, 15, 4, 1);
 
 
 -- ============================================

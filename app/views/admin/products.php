@@ -38,6 +38,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                     <th>Catégorie</th>
                                     <th>Description</th>
                                     <th>Prix</th>
+                                    <th>Stock</th>
                                     <th>Publication</th>
                                     <th>Action</th>
                                 </tr>
@@ -49,6 +50,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
                                         <td><?= $escape($product['category_name']) ?></td>
                                         <td><?= $escape($product['description'] ?? '—') ?></td>
                                         <td><?= number_format((float) $product['price'], 0, ',', ' ') ?> Ar</td>
+                                        <td><?= (int) ($product['stock'] ?? 0) ?><?= (int) ($product['stock'] ?? 0) <= 5 ? ' — bas' : '' ?></td>
                                         <td>
                                             <span class="badge <?= (int) $product['is_published'] === 1 ? 'badge-success' : 'badge-secondary' ?>">
                                                 <?= (int) $product['is_published'] === 1 ? 'Publié' : 'Non publié' ?>

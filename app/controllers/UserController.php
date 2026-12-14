@@ -94,10 +94,30 @@ class UserController
         $user = $this->userModel->findById($userId);
         $this->app->render('auth/profile', [
             'user' => $user,
+            'preferences' => $this->userModel->getPreferences($userId),
             'csrfToken' => $this->getCsrfToken(),
             'message' => $this->takeFlash('profile_success'),
             'error' => $this->takeFlash('profile_error'),
         ]);
+    }
+
+    public function savePreferences(): void
+    {
+        $userId = $this->requireLoggedInUser();
+        if ($userId === null) {
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $_SESSION['profile_error'] = 'La demande a expiré.';
+            $this->app->redirect('/profil');
+            return;
+        }
+        $language = (string) ($this->app->request()->data->language ?? 'fr');
+        $notifications = (string) ($this->app->request()->data->notifications ?? '0') === '1';
+        $this->userModel->savePreferences($userId, $language, $notifications);
+        $_SESSION['language'] = in_array($language, ['fr', 'mg'], true) ? $language : 'fr';
+        $_SESSION['profile_success'] = 'Vos préférences ont été enregistrées.';
+        $this->app->redirect('/profil');
     }
 
     public function requestEmailChange(): void

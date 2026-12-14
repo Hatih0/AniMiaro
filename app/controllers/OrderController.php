@@ -32,6 +32,11 @@ class OrderController
             $this->app->redirect($returnTo);
             return;
         }
+        if (!$this->consumeIdempotencyKey()) {
+            $_SESSION['cart_error_message'] = 'Cette action vient déjà d’être envoyée.';
+            $this->app->redirect($returnTo);
+            return;
+        }
 
         $request = $this->app->request()->data;
         $productId = $this->positiveInteger($request->product_id ?? null);
@@ -61,6 +66,11 @@ class OrderController
         $returnTo = $this->storefrontReturnPath($this->app->request()->data->return_to ?? '');
         if (!$this->hasValidCsrfToken()) {
             $_SESSION['cart_error_message'] = 'Votre session a expiré. Veuillez réessayer.';
+            $this->app->redirect($returnTo);
+            return;
+        }
+        if (!$this->consumeIdempotencyKey()) {
+            $_SESSION['cart_error_message'] = 'Cette modification vient déjà d’être envoyée.';
             $this->app->redirect($returnTo);
             return;
         }
@@ -100,6 +110,11 @@ class OrderController
         if (!$this->hasValidCsrfToken()) {
             $_SESSION['error_message'] = 'Votre session a expiré. Veuillez réessayer.';
             $this->app->redirect('/');
+            return;
+        }
+        if (!$this->consumeIdempotencyKey()) {
+            $_SESSION['error_message'] = 'Cette commande vient déjà d’être validée.';
+            $this->app->redirect('/mes-commandes');
             return;
         }
 
@@ -183,6 +198,25 @@ class OrderController
         $parsed = filter_var($value, FILTER_VALIDATE_INT);
 
         return $parsed !== false && $parsed > 0 ? (int) $parsed : null;
+    }
+
+    private function consumeIdempotencyKey(): bool
+    {
+        $key = (string) ($this->app->request()->data->idempotency_key ?? '');
+        if ($key === '' || strlen($key) > 100) {
+            return false;
+        }
+        if (!isset($_SESSION['used_idempotency_keys']) || !is_array($_SESSION['used_idempotency_keys'])) {
+            $_SESSION['used_idempotency_keys'] = [];
+        }
+        if (isset($_SESSION['used_idempotency_keys'][$key])) {
+            return false;
+        }
+        $_SESSION['used_idempotency_keys'][$key] = true;
+        if (count($_SESSION['used_idempotency_keys']) > 100) {
+            array_shift($_SESSION['used_idempotency_keys']);
+        }
+        return true;
     }
 
     private function hasValidCsrfToken(): bool
